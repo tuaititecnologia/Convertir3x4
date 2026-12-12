@@ -193,7 +193,7 @@ def test_panel_copiar_valida_destino_y_no_pasa_invocation_id(panel):
     c = PanelClient([panel["url"]], panel["token"])
     with pytest.raises(PanelError, match="dentro de"):
         c.copiar(UUID, "/etc")
-    with pytest.raises(PanelError, match="no está enchufado"):
+    with pytest.raises(PanelError, match="no está conectado"):
         c.copiar("FFFF-0000", str(panel["multimedia"] / "X"))
     c.copiar(UUID, str(panel["multimedia"] / "Reuniones"))
     (llamada,) = _llamadas(panel)
