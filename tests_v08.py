@@ -389,9 +389,9 @@ class TestCatalogarPorPartes:
         monkeypatch.setattr(arbol_carpetas, "ElegirUnaCarpeta", Arbol)
         d._elegir_carpeta()
         assert d.carpeta_elegida() == "Entrada/Retiro" and d.btn_ok.isEnabled()
-        assert "Sin marcar" in d.lbl_tiempo.text()
+        assert "Si no se marca" in d.lbl_tiempo.text()
         d.chk_rehacer.setChecked(True)
-        assert d.rehacer and "con una carpeta" in d.lbl_tiempo.text()
+        assert d.rehacer and "Con una sola carpeta" in d.lbl_tiempo.text()
         d.rb_todas.setChecked(True)
         assert "Puede tardar unas 8 horas" in d.lbl_tiempo.text()
 

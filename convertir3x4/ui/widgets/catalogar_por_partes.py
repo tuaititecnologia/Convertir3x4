@@ -18,12 +18,12 @@ from .. import icons
 # Lo que se puede pedir, en palabras del operador, y cuánto tarda rehacerlo en
 # todo el archivo (medido en el NAS, docs/catalogado-en-el-nas.md y plan-v0.8.md).
 PASOS = (
-    ("archivos", "Archivos nuevos, movidos o borrados",
+    ("archivos", "Archivos nuevos, movidos o eliminados",
      "Recorre las carpetas: agrega lo nuevo, sigue lo que se movió y marca lo que ya no "
      "está.", 15),
     ("miniaturas", "Miniaturas",
-     "Rehace las miniaturas con una regla vieja y arma las vistas previas de los videos "
-     "que no tienen.", 180),
+     "Rehace las miniaturas hechas con una versión anterior y crea las vistas previas "
+     "de los videos que no las tienen.", 180),
     ("escenas", "Escenas",
      "Etiquetas que sugiere la IA según el tipo de foto (culto, alabanza, bautismo…).", 120),
     ("personas", "Personas",
@@ -210,17 +210,17 @@ class CatalogarPorPartes(QDialog):
 
     def _mostrar_tiempo(self, todo: bool):
         if not self.chk_rehacer.isChecked():
-            self.lbl_tiempo.setText("Sin marcar, solo se hace lo que falta (lo nuevo o lo que "
-                                    "quedó de una versión anterior).")
+            self.lbl_tiempo.setText("Si no se marca, solo se hace lo que falta (lo nuevo o lo "
+                                    "que quedó de una versión anterior).")
             self.lbl_tiempo.setObjectName("muted")
         else:
             elegidos = [p for p in PASOS if todo or self.casillas[p[0]].isChecked()]
             minutos = sum(p[3] for p in elegidos)
             if self.rb_una.isChecked():
-                texto = (f"Con todo el archivo tardaría {_duracion(minutos)}; con una carpeta, "
-                         "mucho menos, según cuántas fotos y videos tenga.")
+                texto = (f"Con todo el archivo tardaría {_duracion(minutos)}. Con una sola "
+                         "carpeta, mucho menos, según la cantidad de fotos y videos que contenga.")
             else:
-                texto = (f"Puede tardar {_duracion(minutos)}. Mientras tanto el NAS no atiende "
+                texto = (f"Puede tardar {_duracion(minutos)}. Mientras tanto el servidor no atiende "
                          "otros pedidos de catalogar.") if minutos else ""
             self.lbl_tiempo.setText(texto)
             self.lbl_tiempo.setObjectName("nonstandard_text")

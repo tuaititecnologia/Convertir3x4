@@ -114,8 +114,8 @@ class AdvancedDialog(QDialog):
             fila2.addStretch()
             lay.addLayout(fila2)
         lay.addWidget(self._help(
-            "La pantalla de la iglesia usa 8:9. Cámbiela solo si el material es para otra "
-            "pantalla. Para otra medida, elija «Otra…» e indique el ancho y el alto (en "
+            "La pantalla de la iglesia usa 8:9. Cámbiala solo si el material es para otra "
+            "pantalla. Para otra medida, elige «Otra…» y escribe el ancho y el alto (en "
             "metros, centímetros o píxeles: lo que importa es la proporción)."))
         self.combo_ratio.currentIndexChanged.connect(self._on_ratio)
         self._pendiente = self._opts.pantalla
@@ -142,7 +142,7 @@ class AdvancedDialog(QDialog):
         lay.addSpacing(14)
 
         buttons = QDialogButtonBox()
-        self.btn_reset = buttons.addButton("Volver a lo estándar", QDialogButtonBox.ButtonRole.ResetRole)
+        self.btn_reset = buttons.addButton("Restablecer", QDialogButtonBox.ButtonRole.ResetRole)
         ok = buttons.addButton("Aceptar", QDialogButtonBox.ButtonRole.AcceptRole)
         ok.setObjectName("btn_primary")
         ok.setDefault(True)
@@ -204,8 +204,8 @@ class AdvancedDialog(QDialog):
         self._srv.pedir(lambda repo: repo.guardar_pantalla(nombre, ancho, alto),
                         ok=lambda _id: self._leer_pantallas(elegir=nombre),
                         error=lambda e: self._aviso(
-                            f"Ya hay una pantalla «{nombre}»." if "ya hay" in str(e) else
-                            "No se pudo guardar la pantalla: no hay conexión con el NAS."))
+                            f"Ya hay una pantalla «{nombre}». Elige otro nombre." if "ya hay" in str(e) else
+                            "No se pudo guardar la pantalla porque no hay conexión con el servidor."))
 
     def _administrar(self):
         d = AdministrarPantallas(self._srv, self)

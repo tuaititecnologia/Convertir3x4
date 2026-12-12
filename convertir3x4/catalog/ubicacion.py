@@ -30,7 +30,7 @@ def storage_root(path: str) -> str:
 def friendly_root(root: str) -> str:
     """Cómo nombra el operador una ubicación: "el NAS", "el disco D:", "el disco «SSD»"."""
     if root.startswith(("\\\\", "//")):
-        return "el NAS"
+        return "el servidor"
     if re.match(r"^[A-Za-z]:", root):
         return f"el disco {root[:2].upper()}"
     if root.startswith(("/Volumes/", "/media/", "/mnt/")):

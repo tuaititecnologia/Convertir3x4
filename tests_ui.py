@@ -518,7 +518,7 @@ class TestBuscarConCatalogo:
         assert time.monotonic() - inicio < 0.5          # crear la pestaña no espera a la red
         t.show()
         assert _esperar(app, lambda: t.conn_box.estado == "error", 10)
-        assert "el NAS no responde" in t.conn_box.lbl.text()
+        assert "el servidor no responde" in t.conn_box.lbl.text()
         assert t.conn_box.btn_retry.isVisibleTo(t)
         t.close()
         t.deleteLater()
@@ -771,16 +771,26 @@ class TestBuscarAConvertir:
 
 
 class TestRegistroDeLosTextos:
-    """Los textos de la aplicación van en usted y con vocabulario formal
-    (decisión del 15/11/2026). Revisa todos los textos del código, sin los
-    comentarios ni la documentación interna."""
+    """Los textos de la aplicación son neutros, con trato de tú y sin regionalismos
+    (docs/textos.md, decisión del 12/12/2026). Revisa todos los textos del código,
+    sin los comentarios ni la documentación interna."""
 
     PROHIBIDAS = re.compile(
+        # voseo
         r"\b(tocá|elegí|probá|revisá|pegá|usá|andá|escribí|seleccioná|arrastrá|enchufá|"
         r"cargá|corré|agregá|pasá|fijate|avisale|pedile|querés|podés|tenés|"
+        # usted
+        r"usted|seleccione|elija|haga|revise|intente|pruebe|vuelva|espere|conecte|deje|"
+        r"escriba|abra|agregue|quite|copie|instale|tilde|ingrese|desea|compruebe|verifique|"
+        r"asegúrese|pida|cierre|cámbiela|elíjala|tíldela|elíjalo|escríbalo|mire|cambie|guarde|pegue|"
+        r"arrastre|ponga|busque|consulte|marque|desmarque|reinicie|tenga|"
+        r"avise|apague|encienda|desconecte|retire|saque|elimine|borre|presione|indique|"
+        # regionalismos y palabras coloquiales
+        r"tildar|tildad[oa]s?|tilda|destild\w*|grilla|adentro|acá|recién|cheque\w+|"
+        r"de a (dos|uno)|a mano|"
         r"bajar|bajando|bajarlo|mandar|mandarlos|enchufad[oa]s?|la app|el mouse)\b", re.I)
 
-    def test_sin_voseo_ni_palabras_coloquiales(self):
+    def test_textos_neutros_con_tu(self):
         import ast
         raiz = os.path.join(os.path.dirname(__file__), "convertir3x4")
         encontrados = []
@@ -817,7 +827,7 @@ class TestCatalogarEnElNas:
         hoy = self.AHORA.replace(hour=2, minute=10)
         assert "no está preparado" in texto_estado(self._est(segundos_sin_latido=None), [])[0]
         t, trabaja = texto_estado(self._est(fase="catalogando", hechos=3, total=10), [])
-        assert t == "El NAS está revisando las carpetas: 3 de 10." and trabaja
+        assert t == "El servidor está revisando las carpetas: 3 de 10." and trabaja
         t, _ = texto_estado(self._est(ultima_fin=hoy, ultima_resumen={
             "catalogado": {"added": 12, "missing": 1}, "ia": {"scene_tags": 3}}), [], self.AHORA)
         assert t.startswith("Última revisión: hoy a las 02:10. 12 nuevos.")
@@ -872,7 +882,7 @@ class TestCatalogarEnElNas:
             assert cambios == []      # primera pasada vista: no había una anterior
             # una subcarpeta fuera de la lista no se pide
             tab.catalogar_una_carpeta("Historial")
-            assert "no está entre las que se catalogan" in tab.lbl_status.text()
+            assert "Esa carpeta no se cataloga" in tab.lbl_status.text()
         finally:
             tab.deleteLater()
             srv.cerrar()
@@ -902,7 +912,7 @@ class TestCatalogarEnElNas:
         tab = tab_motor.MotorTab(srv=srv)
         try:
             tab.recibir_fotos_de_persona(fotos)
-            assert _esperar(app, lambda: "se enviaron 2 fotos al NAS" in tab.lbl_people_status.text())
+            assert _esperar(app, lambda: "se enviaron 2 fotos al servidor" in tab.lbl_people_status.text())
             assert ofrecidos == [(["Juan Carlos Bazán"], 2)]
             assert tab.lbl_people_status.text().startswith("Juan Carlos Bazán:")
             with abrir() as r:
@@ -968,8 +978,8 @@ class TestCatalogarEnElNas:
         tab = tab_motor.MotorTab(srv=srv)
         try:
             tab._pick_and_add_refs(None, "Juan Carlos Bazán")
-            assert _esperar(app, lambda: "se enviaron 2 fotos al NAS" in tab.lbl_people_status.text())
-            assert _esperar(app, lambda: tab.lst_people.count() == 1 and "2 en proceso en el NAS"
+            assert _esperar(app, lambda: "se enviaron 2 fotos al servidor" in tab.lbl_people_status.text())
+            assert _esperar(app, lambda: tab.lst_people.count() == 1 and "2 en proceso en el servidor"
                             in tab.lst_people.item(0).text())
 
             class Caras:                 # el NAS: hay cara solo en la foto azul

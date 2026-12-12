@@ -37,7 +37,7 @@ class CatalogoOcupado(Exception):
     """Otra PC está catalogando esa carpeta."""
 
     MENSAJE = ("Otra PC está catalogando esta carpeta en este momento. "
-               "Espere a que termine e intente de nuevo.")
+               "Espera a que termine y vuelve a intentarlo.")
 
     def __init__(self, carpeta: str):
         super().__init__(self.MENSAJE)

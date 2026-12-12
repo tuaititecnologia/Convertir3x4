@@ -195,7 +195,7 @@ def test_descargada_se_instala_al_cerrar(app, monkeypatch, tmp_path):
     a.descargada(exe + ".nuevo", exe)
     assert avisos == [1] and a.btn_actualizar.isHidden()
     a.cierre_cancelado()
-    assert "cuando cierre" in a.lbl.text()
+    assert "al cerrar" in a.lbl.text()
     a.instalar_al_cerrar()
     assert len(lanzadas) == 1
     orden, carpeta = lanzadas[0]

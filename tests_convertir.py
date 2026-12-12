@@ -162,7 +162,7 @@ class TestRun:
     def test_missing_input_is_reported_not_raised(self, tmp_path):
         job = batch.plan(["/no/existe.jpg"], batch.CENTRADA, batch.Options())[0]
         r = batch.run(job, str(tmp_path), batch.Options())
-        assert r.error and "No se encontró" in r.error
+        assert r.error and "No se encuentra" in r.error
         assert os.listdir(tmp_path) == []
 
 
@@ -245,7 +245,7 @@ class TestConvertTab:
             it.setSelected(True)
         tab._refresh_panel()
         assert tab.btn_convert.text() == "Crear 1 foto"
-        assert "1 no se puede convertir" in tab.lbl_summary.text()
+        assert "1 elemento no se puede convertir" in tab.lbl_summary.text()
 
     def test_convert_batch_end_to_end(self, app, tab, media, tmp_path):
         from convertir3x4.ui.widgets.media_grid import STATE_ROLE
@@ -369,7 +369,7 @@ class TestDobleClic:
         monkeypatch.setattr(tab_convertir, "open_file", lambda p: False)
         tab._add_paths(["/NAS/no_esta.mp4"], missing_ok=True)
         tab._open_item(tab.list_widget.item(0))
-        assert "no se encuentra" in tab.lbl_status.text()
+        assert "No se encuentra" in tab.lbl_status.text()
 
     def test_link_bajando_no_hace_nada(self, app, tab, monkeypatch):
         from PyQt6.QtWidgets import QListWidgetItem
@@ -458,7 +458,7 @@ class TestPanelPorPantalla:
         assert tab.btn_convert.text() == "Crear 2 videos"
         tab.set_por_pantalla(2)
         assert tab.btn_convert.text() == "Crear 1 video"
-        assert "orden de la grilla" in tab.lbl_summary.text()
+        assert "orden de la cuadrícula" in tab.lbl_summary.text()
 
     def test_vista_previa_sigue_el_orden_de_la_grilla(self, app, tab, media):
         from PyQt6.QtCore import Qt
@@ -781,8 +781,8 @@ class TestDeBuscarAConvertir:
         assert boton.isEnabled()
         boton.click()
         assert recibidos == [[media["photo"], media["video"]]]
-        assert t.lbl_aviso.text() == ("1 elemento no está disponible y no se envió. Verifique "
-                                      "que el disco o el NAS estén conectados.")
+        assert t.lbl_aviso.text() == ("1 elemento no está disponible y no se envió. Comprueba "
+                                      "que el disco o el servidor estén conectados.")
         t.close()
         t.deleteLater()
 
@@ -832,7 +832,7 @@ class TestDeBuscarAConvertir:
         assert boton.isEnabled()
         boton.click()
         assert recibidos == [[media["photo"]]]
-        assert t.lbl_aviso.text() == ("Los videos no se usan para reconocer personas; "
-                                      "1 foto no está disponible y no se enviaron.")
+        assert t.lbl_aviso.text() == ("Los videos no se enviaron: no sirven para reconocer "
+                                      "personas. 1 foto no está disponible y no se envió.")
         t.close()
         t.deleteLater()

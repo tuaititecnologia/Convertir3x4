@@ -129,7 +129,7 @@ def _fetch(url: str, dest: str, progress_cb=None, cancel=None) -> None:
                 if progress_cb and total:
                     progress_cb(done / total)
     except OSError as e:
-        raise DownloadError("No se pudo conectar a internet. Verifique la conexión.") from e
+        raise DownloadError("No se pudo conectar a internet. Comprueba la conexión.") from e
 
 
 def _sha256(path: str) -> str:
@@ -167,7 +167,7 @@ def _hash_publicado(tools_dir: str, cancel=None) -> str:
     finally:
         os.remove(sums_path)
     if not expected:
-        raise DownloadError("No se pudo instalar el componente de descarga. Intente nuevamente más tarde.")
+        raise DownloadError("No se pudo instalar el componente de descarga. Vuelve a intentarlo más tarde.")
     return expected
 
 
@@ -178,7 +178,7 @@ def _instalar_ytdlp(tools_dir: str, expected: str, progress_cb=None, cancel=None
     try:
         _fetch(f"{YTDLP_BASE}/{_ytdlp_asset()}", zpath, progress_cb, cancel)
         if _sha256(zpath) != expected:
-            raise DownloadError("No se pudo instalar el componente de descarga. Intente nuevamente más tarde.")
+            raise DownloadError("No se pudo instalar el componente de descarga. Vuelve a intentarlo más tarde.")
         shutil.rmtree(nuevo, ignore_errors=True)
         with zipfile.ZipFile(zpath) as z:
             z.extractall(nuevo)
@@ -230,7 +230,7 @@ def ensure_ytdlp(tools_dir: str, progress_cb=None, cancel=None, actualizar: bool
     _touch_update_stamp(tools_dir)
     exe = ytdlp_path(tools_dir)
     if not exe:
-        raise DownloadError("No se pudo instalar el componente de descarga. Intente nuevamente más tarde.")
+        raise DownloadError("No se pudo instalar el componente de descarga. Vuelve a intentarlo más tarde.")
     return exe
 
 
@@ -273,7 +273,7 @@ def ensure_deno(tools_dir: str, progress_cb=None, cancel=None) -> str:
            zpath, progress_cb, cancel)
     if _sha256(zpath) != DENO_ZIPS[target]:
         os.remove(zpath)
-        raise DownloadError("No se pudo instalar el componente de descarga. Intente nuevamente más tarde.")
+        raise DownloadError("No se pudo instalar el componente de descarga. Vuelve a intentarlo más tarde.")
     with zipfile.ZipFile(zpath) as z:
         z.extract(os.path.basename(exe), tools_dir)
     os.remove(zpath)
@@ -402,12 +402,12 @@ def _explain(stderr: str) -> str:
     """Error de yt-dlp en palabras del operador."""
     low = stderr.lower()
     if "private" in low or "login" in low or "sign in" in low:
-        return "El video es privado o requiere iniciar sesión: no se puede descargar."
+        return "No se puede descargar el video: es privado o requiere iniciar sesión."
     if "unsupported url" in low:
         return "No se pueden descargar videos de ese sitio."
     if "unable to download" in low or "network" in low or "timed out" in low:
-        return "No se pudo conectar. Verifique la conexión a internet."
+        return "No se pudo conectar a internet. Comprueba la conexión."
     return _GENERICO
 
 
-_GENERICO = "No se pudo descargar el video. Verifique que el enlace se abra en el navegador."
+_GENERICO = "No se pudo descargar el video. Comprueba que el enlace funcione en el navegador."

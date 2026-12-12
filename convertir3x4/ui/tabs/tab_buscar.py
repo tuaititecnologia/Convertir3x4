@@ -79,7 +79,7 @@ class SearchLineEdit(QLineEdit):
         icons.set_icon(lupa, "search", 16, "text_3")
         self.accion_avanzada = self.addAction(QIcon(), QLineEdit.ActionPosition.TrailingPosition)
         icons.set_icon(self.accion_avanzada, "sliders-horizontal", 16, "text_2")
-        self.accion_avanzada.setToolTip("Búsqueda avanzada: por etiqueta, tipo, carpeta, "
+        self.accion_avanzada.setToolTip("Búsqueda avanzada por etiqueta, tipo, carpeta, "
                                         "fecha… (flecha abajo)")
         self.accion_avanzada.triggered.connect(self.avanzada)
 
@@ -216,7 +216,7 @@ class BuscarTab(QWidget):
         self.chk_pending.setCheckable(True)
         self.chk_pending.setCursor(Qt.CursorShape.PointingHandCursor)
         icons.set_icon(self.chk_pending, "sparkles", 15, "text_2", active="ia")
-        self.chk_pending.setToolTip("Mostrar solo los elementos con etiquetas sugeridas por la IA pendientes de revisión")
+        self.chk_pending.setToolTip("Mostrar solo los elementos con etiquetas de la IA sin revisar")
         self.chk_pending.toggled.connect(lambda _: self._do_search())
         row.addWidget(self.chk_pending)
 
@@ -228,8 +228,8 @@ class BuscarTab(QWidget):
         self.btn_detalles.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_detalles.setAccessibleName("Detalles")
         icons.set_icon(self.btn_detalles, "panel-right", 16, "text_2", active="text")
-        self.btn_detalles.setToolTip("Muestra u oculta, al costado, los detalles de lo "
-                                     f"seleccionado ({_ATAJO_DETALLES})")
+        self.btn_detalles.setToolTip("Mostrar u ocultar los detalles de la selección "
+                                     f"({_ATAJO_DETALLES})")
         self.btn_detalles.toggled.connect(self._ver_detalles)
         row.addWidget(self.btn_detalles)
 
@@ -352,8 +352,8 @@ class BuscarTab(QWidget):
             self.grid.clear()
             self.lbl_count.setText("")
             self.offline_box.setVisible(False)
-            self.grid.set_empty_text("Mientras tanto, los archivos pueden abrirse desde la "
-                                     "carpeta del NAS en el Explorador.")
+            self.grid.set_empty_text("Mientras tanto, los archivos se pueden abrir desde la "
+                                     "carpeta del servidor en el Explorador.")
             self._actualizar_seleccion()
         self.detalles.set_editable(estado == "ok")
 
@@ -744,18 +744,18 @@ class BuscarTab(QWidget):
         if self.txt_query.text().strip() or self.chk_pending.isChecked():
             filtro = self._kind_group.checkedButton()
             if filtro is not None and filtro.property("kind"):
-                self.grid.set_empty_text("No hay nada que coincida con la búsqueda.\n"
-                                         "Pruebe con otra palabra o elija «Todo» arriba.")
+                self.grid.set_empty_text("No hay resultados.\n"
+                                         "Prueba con otra palabra o elige «Todo».")
             else:
-                self.grid.set_empty_text("No hay nada que coincida con la búsqueda.\n"
-                                         "Pruebe con otra palabra o con parte del nombre.")
+                self.grid.set_empty_text("No hay resultados.\n"
+                                         "Prueba con otra palabra o con parte del nombre.")
         elif self._kind_group.checkedButton() is not None and \
                 self._kind_group.checkedButton().property("kind"):
-            self.grid.set_empty_text("No hay nada de este tipo en el catálogo.\n"
-                                     "Elija «Todo» arriba para ver el resto.")
+            self.grid.set_empty_text("No hay elementos de este tipo en el catálogo.\n"
+                                     "Elige «Todo» para ver el resto.")
         else:
-            self.grid.set_empty_text("Todavía no hay nada en el catálogo.\n"
-                                     "Vaya a Catalogar para agregar las carpetas del NAS.")
+            self.grid.set_empty_text("El catálogo está vacío.\n"
+                                     "Agrega las carpetas del servidor en Catalogar.")
         self._on_selection_changed()
 
     def _open_item(self, item):
@@ -765,7 +765,7 @@ class BuscarTab(QWidget):
             QMessageBox.information(
                 self, "No se puede abrir",
                 f"No se encuentra {os.path.basename(path)}.\n"
-                "Verifique que el NAS o el disco donde está guardado estén conectados.")
+                "Comprueba que el servidor o el disco donde está guardado estén conectados.")
 
     def _show_offline(self, missing: list[str], roots_ok: dict[str, bool]):
         if not missing:
@@ -777,12 +777,17 @@ class BuscarTab(QWidget):
         if roots:
             donde = " y ".join(friendly_root(r) for r in roots)
             verbo = "está" if n == 1 else "están"
-            text = (f"{cuantos} {verbo} en {donde}, que no está conectado. Se muestran las "
-                    "miniaturas, pero no pueden usarse en ProPresenter hasta que se conecte.")
+            text = (f"{cuantos} {verbo} en {donde}, que no está conectado. Se ven las "
+                    "miniaturas, pero no se pueden usar en ProPresenter mientras esté desconectado.")
         else:
-            verbo = "ya no está" if n == 1 else "ya no están"
-            text = (f"{cuantos} {verbo} en su carpeta: pueden haberse movido o borrado. "
-                    f"Elija uno y abra los detalles ({_ATAJO_DETALLES}) para ver su ubicación anterior.")
+            if n == 1:
+                text = ("1 resultado ya no está en su carpeta: puede que se haya movido o "
+                        f"eliminado. Selecciónalo y abre los detalles ({_ATAJO_DETALLES}) "
+                        "para ver dónde estaba.")
+            else:
+                text = (f"{n} resultados ya no están en su carpeta: puede que se hayan movido "
+                        f"o eliminado. Selecciona uno y abre los detalles ({_ATAJO_DETALLES}) "
+                        "para ver dónde estaba.")
         self.lbl_offline.setText(text)
         self.offline_box.setVisible(True)
 
@@ -818,7 +823,7 @@ class BuscarTab(QWidget):
             self._avisar(
                 ("1 elemento no está disponible y no se envió" if faltan == 1 else
                  f"{faltan} elementos no están disponibles y no se enviaron")
-                + ". Verifique que el disco o el NAS estén conectados.")
+                + ". Comprueba que el disco o el servidor estén conectados.")
         if paths:
             self.enviarAConvertir.emit(paths, self._conocidos(paths))
 
@@ -857,13 +862,12 @@ class BuscarTab(QWidget):
         fotos, videos, faltan = self._fotos_elegidas()
         avisos = []
         if videos:
-            avisos.append("los videos no se usan para reconocer personas")
+            avisos.append("Los videos no se enviaron: no sirven para reconocer personas.")
         if faltan:
-            avisos.append("1 foto no está disponible" if faltan == 1 else
-                          f"{faltan} fotos no están disponibles")
+            avisos.append("1 foto no está disponible y no se envió." if faltan == 1 else
+                          f"{faltan} fotos no están disponibles y no se enviaron.")
         if avisos:
-            texto = "; ".join(avisos)
-            self._avisar(texto[0].upper() + texto[1:] + " y no se enviaron.")
+            self._avisar(" ".join(avisos))
         if fotos:
             self.enviarAPersona.emit(fotos, list(self._ids_elegidos))
 
@@ -983,7 +987,7 @@ class BuscarTab(QWidget):
                           f"{len(ids)} elementos" if len(ids) > 1 else "un elemento")
                 que = "el texto de la foto" if campo == "texto" else "las notas"
                 self._avisar(f"No se pudo guardar {que} de {nombre}. {texto_para(e)} "
-                             "Vuelva a elegirlo y escríbalo de nuevo.")
+                             "Vuelve a seleccionarlo y escribe el texto de nuevo.")
 
         self._srv.pedir(hacer, ok=listo, error=fallo)
 
@@ -1076,9 +1080,9 @@ class BuscarTab(QWidget):
         en todo el catálogo (no solo en lo elegido)."""
         que = {"lugar": "un lugar", "evento": "un evento",
                "descriptivo": "una etiqueta común"}[kind]
-        if not confirmar(self, "Cambiar el tipo", f"¿Convertir «{name}» en {que}?",
-                         "Se cambia en todos los elementos del catálogo que la tienen, "
-                         "no solo en los seleccionados. Se puede volver atrás de la "
+        if not confirmar(self, "Tipo de etiqueta", f"¿Convertir «{name}» en {que}?",
+                         "Cambia en todos los elementos del catálogo que la tienen, "
+                         "no solo en los seleccionados. Se puede deshacer de la "
                          "misma forma.", "Convertir"):
             return
 
@@ -1096,7 +1100,7 @@ class BuscarTab(QWidget):
                                   (self._eventos, "un evento", "el campo Eventos")):
             ya = _ya_existe(name, lista)
             if ya:
-                self._avisar(f"«{ya}» ya es {que}: póngalo desde {campo}.")
+                self._avisar(f"«{ya}» ya es {que}. Escríbelo en {campo}.")
                 return
         name = _ya_existe(name, self._etiquetas_conocidas) or name   # con sus tildes
         self._cambiar_tags("apply_tag", name)
@@ -1115,12 +1119,13 @@ class BuscarTab(QWidget):
             que = {"apply_tag": f"¿Agregar «{name}»",
                    "poner_lugar": f"¿Poner el lugar «{name}»",
                    "poner_evento": f"¿Agregar el evento «{name}»"}[accion]
-            if not confirmar(self, "Lo mismo a los demás", f"{que} también a {cuales} "
+            if not confirmar(self, "Elementos de la misma carpeta", f"{que} también a {cuales} "
                              "de esta carpeta?",
-                             "Son de la misma carpeta y, si se sabe la fecha de la toma, del "
-                             "mismo día. No se agrega a los que alguien se la quitó.",
+                             "Son de la misma carpeta y, si se conoce la fecha de la toma, del "
+                             "mismo día. No se agrega a los elementos a los que alguien ya se "
+                             "la quitó.",
                              "Agregar a 1 más" if n == 1 else f"Agregar a {n} más",
-                             cancelar="Solo a lo elegido"):
+                             cancelar="Solo a la selección"):
                 return
 
             def hacer(repo):

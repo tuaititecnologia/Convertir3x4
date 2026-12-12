@@ -370,7 +370,7 @@ def test_paso_en_catalogar_por_partes():
     from convertir3x4.ui.tabs.tab_motor import texto_estado
     t, trabaja = texto_estado({"fase": "leyendo_texto", "hechos": 3, "total": 10,
                                "segundos_sin_latido": 5}, [])
-    assert t == "El NAS está leyendo el texto de las fotos: 3 de 10." and trabaja
+    assert t == "El servidor está leyendo el texto de las fotos: 3 de 10." and trabaja
 
 
 # ---------------------------------------------------------------- modelos reales

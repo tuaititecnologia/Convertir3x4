@@ -52,7 +52,7 @@ Las usa casi nadie, y quien no sabe puede romper el resultado de todos los domin
 - **Se abren desde el ⚙ chico, en una ventana aparte** titulada "Opciones avanzadas". No están en el panel de acciones.
 - **Qué hay ahí:** la proporción, "Exportar fotos como video", y la carpeta donde se guarda lo bajado de internet.
 - **Lo que cambia ahí dura hasta cerrar la app.** Al volver a abrirla, todo vuelve a lo estándar (8:9, salida en foto, carpeta por defecto). Si alguien lo cambió y se olvidó, el domingo siguiente no queda mal.
-- **Mientras algo está fuera de lo estándar, se ve.** Una etiqueta naranja arriba del botón ("Proporción 3:4") y un botón "Volver a lo estándar".
+- **Mientras algo está fuera de lo estándar, se ve.** Una etiqueta naranja arriba del botón ("Proporción 3:4") y un botón "Restablecer".
 - **El nivel de audio (−16 LUFS, pico −1) no se puede cambiar desde la app.** La consola se calibra una sola vez contra ese nivel, así que es una constante del código, no una opción.
 
 ### Qué hace cada acción

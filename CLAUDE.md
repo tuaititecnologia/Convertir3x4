@@ -277,7 +277,9 @@ The "Convertir" tab (`ui/tabs/tab_convertir.py`) holds all of the converter UI:
 
 ## Language
 
-UI and user-facing text are in **Spanish**, formal register with **usted** ("Seleccione", "Elija",
-"Haga clic"), careful vocabulary ("descargar", "enviar", "enlace", "etiqueta", "puntero") and no
-technical jargon (decision of 15/11/2026; it replaced the earlier voseo). `tests_ui.py`
-(`TestRegistroDeLosTextos`) fails if voseo or colloquial words come back into UI strings.
+UI and user-facing text are in **neutral Spanish, like any app**, following `docs/textos.md` (decision of
+12/12/2026, based on Microsoft's Spanish (Neutral) Style Guide; it replaced usted, which had replaced voseo):
+impersonal first, buttons in infinitive ("Guardar"), titles with nouns, **tú** when telling the user what to do
+("Elige", "Haz clic"), errors as "No se pudo… . <qué hacer>.", no regionalisms (grilla, tildar, de a dos, adentro),
+one verb per concept (glossary in that file) and no technical jargon. `tests_ui.py` (`TestRegistroDeLosTextos`)
+fails if voseo, usted or those regionalisms come back into UI strings.

@@ -72,7 +72,7 @@ class FormularioBusqueda(QFrame):
 
         self.txt_palabras = campo(
             "Contiene las palabras", "Palabras del nombre, la carpeta, las etiquetas, las "
-            "notas o el texto de la foto. Con un guion adelante se excluye: -ensayo")
+            "notas o el texto de la foto. Con un guion delante, se excluye: -ensayo")
         self.txt_etiquetas = campo("Con las etiquetas", "Todas las etiquetas escritas, "
                                    "separadas por comas", "placa, santa cena")
         self.txt_sin_etiquetas = campo("Sin las etiquetas", "Ninguna de estas etiquetas, "
@@ -140,13 +140,13 @@ class FormularioBusqueda(QFrame):
 
         pie = QHBoxLayout()
         pie.setSpacing(10)
-        ayuda = QLabel("También puede escribirlo en el campo, por ejemplo: "
+        ayuda = QLabel("También puedes escribirlo en el campo de búsqueda, por ejemplo: "
                        "etiqueta:placa tipo:video desde:09/2025")
         ayuda.setObjectName("muted")
         ayuda.setWordWrap(True)
         pie.addWidget(ayuda, 1)
-        self.btn_borrar = QPushButton("Borrar")
-        self.btn_borrar.setToolTip("Vacía el formulario (no busca todavía)")
+        self.btn_borrar = QPushButton("Limpiar")
+        self.btn_borrar.setToolTip("Vaciar el formulario (todavía no busca)")
         self.btn_borrar.clicked.connect(lambda: self.cargar(""))
         pie.addWidget(self.btn_borrar)
         self.btn_buscar = QPushButton("Buscar")
@@ -256,7 +256,7 @@ class FormularioBusqueda(QFrame):
                 e.style().unpolish(e)
                 e.style().polish(e)
         if malas:
-            self.lbl_aviso.setText(f"La fecha «{malas[0]}» no se entiende: escríbala como "
+            self.lbl_aviso.setText(f"No se entiende la fecha «{malas[0]}». Escríbela como "
                                    "21/09/2025, 09/2025 o 2025.")
         self.lbl_aviso.setVisible(bool(malas))
         self.btn_buscar.setEnabled(not malas)

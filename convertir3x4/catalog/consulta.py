@@ -142,17 +142,17 @@ def _agregar_filtro(c: Consulta, clave: str, valor: str, neg: bool) -> bool:
     """False si no se entendió (queda el aviso)."""
     if clave == "tipo":
         if _simple(valor) not in TIPOS:
-            c.avisos.append(f"«tipo:{valor}» no se entiende: use tipo:foto o tipo:video.")
+            c.avisos.append(f"No se entiende «tipo:{valor}». Usa tipo:foto o tipo:video.")
             return False
     elif clave in ("tiene", "sin"):
         if _simple(valor) not in TIENE:
-            c.avisos.append(f"«{clave}:{valor}» no se entiende: use {clave}:texto, notas, "
+            c.avisos.append(f"No se entiende «{clave}:{valor}». Usa {clave}:texto, notas, "
                             "etiquetas, lugar, evento, fecha o ubicación.")
             return False
     elif clave in FECHAS:
         periodo = periodo_de(valor)
         if periodo is None:
-            c.avisos.append(f"La fecha «{valor}» no se entiende: escríbala como 21/09/2025, "
+            c.avisos.append(f"No se entiende la fecha «{valor}». Escríbela como 21/09/2025, "
                             "09/2025 o 2025.")
             return False
         c.filtros.append(Filtro(clave, valor, neg, periodo))

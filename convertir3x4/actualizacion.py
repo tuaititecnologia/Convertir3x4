@@ -149,14 +149,14 @@ def descargar(p: Publicada, destino: str, progreso=None, cancelar=None) -> str:
                 if progreso and total:
                     progreso(hecho, total)
         if p.tamano and os.path.getsize(parcial) != p.tamano:
-            raise ErrorDeActualizacion("La descarga quedó incompleta. Intente nuevamente.")
+            raise ErrorDeActualizacion("Descarga incompleta. Vuelve a intentarlo.")
         if p.sha256 and _sha256(parcial) != p.sha256:
             raise ErrorDeActualizacion("El archivo descargado no coincide con el publicado. "
-                                       "Intente nuevamente.")
+                                       "Vuelve a intentarlo.")
         os.replace(parcial, destino)
         return destino
     except OSError as e:
-        raise ErrorDeActualizacion("No se pudo descargar la versión nueva. Verifique la "
+        raise ErrorDeActualizacion("No se pudo descargar la versión nueva. Comprueba la "
                                    "conexión a internet.") from e
     finally:
         try:

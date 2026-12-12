@@ -20,121 +20,121 @@ _MOD = "⌘" if sys.platform == "darwin" else "Ctrl"
 # (título, [(subtítulo, texto)])
 HELP = [
     ("Buscar", [
-        ("Buscar", "Escriba parte del nombre, de la carpeta o una etiqueta. Con «Fotos» o "
-                   "«Videos» se muestra solo ese tipo. El orden puede ser por fecha de la "
-                   "toma (si la foto o el video la tiene)."),
-        ("Lugar y eventos", "Debajo de las etiquetas, elija el lugar donde se tomó lo "
-                            "seleccionado (uno por elemento: elegir otro reemplaza al "
-                            "anterior) y agregue los eventos (campamento, bautismo…; puede "
+        ("Buscar", "Escribe parte del nombre, de la carpeta o una etiqueta. Con «Fotos» o "
+                   "«Videos» se muestra solo ese tipo. Puedes ordenar por la fecha de la "
+                   "toma, si la foto o el video la tiene."),
+        ("Lugar y eventos", "En los detalles, elige el lugar donde se tomó lo "
+                            "seleccionado (uno por elemento: si eliges otro, reemplaza al "
+                            "anterior) y agrega los eventos (campamento, bautismo…; puede "
                             "tener varios). Se buscan con lugar:blessedland y "
-                            "evento:campamento. Con el botón derecho sobre una etiqueta "
-                            "puede convertirla en lugar o en evento, en todo el catálogo. "
-                            "Un mismo nombre no puede ser a la vez etiqueta y lugar o "
-                            "evento."),
+                            "evento:campamento. Haz clic con el botón derecho en una "
+                            "etiqueta para convertirla en lugar o en evento en todo el "
+                            "catálogo. Un mismo nombre no puede ser a la vez etiqueta y "
+                            "lugar o evento."),
         ("Búsqueda avanzada", "El botón a la derecha del campo (o la flecha abajo) abre "
                               "un formulario para buscar por etiqueta, tipo, carpeta, "
-                              "texto de la foto, notas o fecha de la toma. También puede "
+                              "texto de la foto, notas o fecha de la toma. También puedes "
                               "escribirlo directamente: etiqueta:placa, tipo:video, "
                               "carpeta:Reuniones, desde:01/09/2025, hasta:09/2025 (las dos "
                               "incluyen esa fecha), antes:2025, después:09/2025 (sin "
                               "incluirla), "
                               "tiene:notas, sin:etiquetas, sin:lugar, tiene:ubicación (coordenadas "
-                              "del archivo). Con un guion adelante se "
-                              "excluye: -etiqueta:retiro. Para varias palabras, use "
+                              "del archivo). Con un guion delante se "
+                              "excluye: -etiqueta:retiro. Para varias palabras, usa "
                               "comillas: etiqueta:\"santa cena\". Desde la tercera letra, se "
                               "sugieren los filtros y las etiquetas. Si algo no se "
-                              "entiende (una fecha mal escrita), el campo queda en rojo "
+                              "entiende (una fecha mal escrita), el campo se pone en rojo "
                               "y no se busca hasta corregirlo."),
-        ("Escribir para buscar", "En Buscar, lo que teclee va directo al campo de "
-                                 "búsqueda, aunque esté mirando la grilla: no hace "
+        ("Escribir para buscar", "En Buscar, lo que escribes va directamente al campo de "
+                                 "búsqueda, aunque estés en la cuadrícula: no hace "
                                  "falta hacer clic en el campo."),
-        ("Detalles", f"Presione {_MOD}+I (o el botón «Detalles») para abrir o cerrar, al costado "
-                     "de la grilla, los detalles de lo seleccionado: fecha de la toma, "
+        ("Detalles", f"Usa {_MOD}+I (o el botón de detalles, a la derecha del campo de búsqueda) para abrir o cerrar los "
+                     "detalles de lo seleccionado, junto a la cuadrícula: fecha de la toma, "
                      "medidas, etiquetas, el texto que aparece en la foto y dónde está "
-                     "guardado el archivo. Si elige varios, muestra un resumen y la lista. "
-                     "Se actualiza mientras recorre la grilla y queda abierto o cerrado "
-                     "como lo deje. El ancho se cambia arrastrando la división."),
+                     "guardado el archivo. Si seleccionas varios, muestra un resumen y la "
+                     "lista. Se actualiza mientras recorres la cuadrícula y queda abierto o "
+                     "cerrado como lo dejes. Para cambiar el ancho, arrastra la división."),
         ("Texto en las fotos", "También se encuentran las fotos por el texto que aparece "
                                "en ellas (carteles, flyers, pantallas). Ese texto se ve "
                                f"en los detalles ({_MOD}+I)."),
-        ("Vista previa de videos", "Deje el puntero sobre un video para ver cuadros de "
-                                   "todo el video, sin abrirlo."),
-        ("Usar en ProPresenter", "Arrastre la foto o el video directamente a ProPresenter. "
+        ("Vista previa de videos", "Deja el puntero sobre un video para ver cuadros de "
+                                   "todo el video sin abrirlo."),
+        ("Usar en ProPresenter", "Arrastra la foto o el video directamente a ProPresenter. "
                                  "ProPresenter usa el archivo original; no crea una copia."),
         ("Ver el original", "Con doble clic, el video se abre en el reproductor de la PC y "
                             "la foto en el visor de imágenes."),
-        ("Enviar a Convertir", "Seleccione uno o varios elementos y elija «Enviar a "
-                               "Convertir» (o use el menú del botón derecho). Se agregan a "
-                               "la grilla de Convertir ya seleccionados."),
-        ("Agregar persona", "Seleccione de 3 a 5 fotos de una persona y elija «Agregar "
-                            "persona» (o use el menú del botón derecho). Elija a alguien de "
-                            "la lista o escriba un nombre nuevo. Se usa el rostro más grande "
-                            "de cada foto: elija fotos en las que la persona aparezca sola o "
+        ("Enviar a Convertir", "Selecciona uno o varios elementos y elige «Enviar a "
+                               "Convertir» (o usa el menú del botón derecho). Se agregan a "
+                               "la cuadrícula de Convertir ya seleccionados."),
+        ("Agregar persona", "Selecciona de 3 a 5 fotos de una persona y elige «Agregar "
+                            "persona» (o usa el menú del botón derecho). Elige a alguien de "
+                            "la lista o escribe un nombre nuevo. Se usa el rostro más grande "
+                            "de cada foto: elige fotos en las que la persona aparezca sola o "
                             "en primer plano."),
-        ("Etiquetas", "Seleccione uno o varios elementos (con Shift o " + _MOD + ") y "
-                      "escriba la etiqueta abajo. Si no existe, se crea. Si hay otras fotos "
-                      "de la misma carpeta y del mismo día, se ofrece ponerles la misma "
-                      "etiqueta (por ejemplo, el nombre del evento)."),
-        ("Sugerencias de la IA", "Las etiquetas violetas son sugerencias de la IA. Haga "
+        ("Etiquetas", "Selecciona uno o varios elementos (con Shift o " + _MOD + ") y "
+                      "escribe la etiqueta en los detalles. Si no existe, se crea. Si hay "
+                      "otras fotos de la misma carpeta y del mismo día, se ofrece ponerles "
+                      "la misma etiqueta (por ejemplo, el nombre del evento)."),
+        ("Sugerencias de la IA", "Las etiquetas violetas son sugerencias de la IA. Haz "
                                  "clic en la etiqueta para confirmarla o en la ✕ para "
-                                 "descartarla: no volverá a sugerirse."),
+                                 "descartarla: no se volverá a sugerir."),
     ]),
     ("Catalogar", [
-        ("Agregar al catálogo", "El NAS revisa las carpetas todas las noches. Para no "
-                                "esperar, haga clic en «Catalogar»: solo se agrega "
-                                "lo que todavía no estaba. Con la flecha ▾ puede elegir "
+        ("Agregar al catálogo", "El servidor revisa las carpetas todas las noches. Para no "
+                                "esperar, haz clic en «Catalogar»: solo se agrega "
+                                "lo que todavía no estaba. Con la flecha ▾ puedes elegir "
                                 "una sola carpeta o qué hacer (por ejemplo, solo "
                                 "buscar a las personas)."),
-        ("Análisis con IA", "El NAS sugiere etiquetas y reconoce a las personas de la "
-                            "lista al catalogar. Todo queda como sugerencia hasta que se "
+        ("Análisis con IA", "Al catalogar, el servidor sugiere etiquetas y reconoce a las "
+                            "personas de la lista. Todo queda como sugerencia hasta que se "
                             "confirma en Buscar. También lee el texto que aparece en las "
                             "fotos, para poder buscarlo."),
-        ("Personas", "Solo se reconoce a las personas de la lista. Cargue de 3 a 5 fotos "
+        ("Personas", "Solo se reconoce a las personas de la lista. Agrega de 3 a 5 fotos "
                      "por persona en las que el rostro se vea con claridad y sea el más "
-                     "grande de la foto. También puede elegirlas en Buscar, con «Agregar "
+                     "grande de la foto. También puedes elegirlas en Buscar, con «Agregar "
                      "persona»."),
     ]),
     ("Convertir", [
-        ("Agregar", "Agregue fotos o videos de la PC o del NAS, o pegue el enlace de un "
+        ("Agregar", "Agrega fotos o videos de la PC o del servidor, o pega el enlace de un "
                     "video de YouTube o Facebook para descargarlo."),
-        ("Convertir", "Seleccione los elementos en la grilla y elija cuántos van en cada "
-                      "pantalla: uno o dos. En «Resultado» se muestra cada pantalla que se "
+        ("Convertir", "Selecciona los elementos en la cuadrícula y elige cuántos van en "
+                      "cada pantalla: uno o dos. En «Resultado» se ve cada pantalla que se "
                       "creará, y el botón indica cuántas fotos y videos se generan."),
-        ("Dos por pantalla", "Se ubican en el orden de la grilla: el primero arriba (o a la "
-                             "izquierda en una pantalla horizontal). Para cambiar el orden, "
-                             "arrastre los elementos en la grilla. Si uno de ellos es un "
-                             "video, el resultado es un video."),
+        ("Dos por pantalla", "Se colocan en el orden de la cuadrícula: el primero arriba (o "
+                             "a la izquierda en una pantalla horizontal). Para cambiar el "
+                             "orden, arrastra los elementos en la cuadrícula. Si uno de los "
+                             "dos es un video, el resultado es un video."),
         ("Fondo", "«Automático» genera el fondo con los colores de los elementos. "
-                  "«Imagen propia» usa una imagen elegida, con uno o dos elementos por "
+                  "«Imagen propia» usa la imagen que elijas, con uno o dos elementos por "
                   "pantalla; con uno, deja espacio abajo (o a la derecha) para texto."),
         ("Nueva lista", "La lista se guarda automáticamente y se recupera al abrir la "
-                        "aplicación. Para comenzar una nueva, use «Vaciar»: los archivos no "
-                        "se borran."),
+                        "aplicación. Para empezar una nueva, usa «Vaciar»: los archivos no "
+                        "se eliminan."),
         ("Audio", "Los videos se generan con el volumen nivelado: en la consola, el fader "
                   "queda siempre en 0 dB."),
-        ("Vista previa de videos", "Pase el puntero sobre un video para ver su contenido. "
+        ("Vista previa de videos", "Deja el puntero sobre un video para ver su contenido. "
                                    "Con doble clic se abre en el reproductor de la PC."),
-        ("Errores", "Pase el puntero sobre el elemento marcado para ver qué ocurrió. «No "
-                    "disponible» generalmente indica que el NAS o un disco está desconectado."),
-        ("Opciones avanzadas", "El botón ⚙ contiene opciones que rara vez es necesario "
-                               "cambiar. Los cambios se restablecen al cerrar la aplicación."),
+        ("Errores", "Deja el puntero sobre el elemento marcado para ver qué pasó. «No "
+                    "disponible» suele indicar que el servidor o un disco está desconectado."),
+        ("Opciones avanzadas", "El botón ⚙ tiene opciones que casi nunca hace falta "
+                               "cambiar. Los cambios se pierden al cerrar la aplicación."),
     ]),
     ("Grabadora", [
-        ("Función", "Guarda en el NAS lo grabado con la grabadora y deja el disco vacío "
+        ("Función", "Guarda en el servidor lo grabado con la grabadora y deja el disco vacío "
                     "para la próxima grabación."),
-        ("Reconocimiento del disco", "El NAS reconoce automáticamente los discos que "
-                                     "contienen únicamente grabaciones de la grabadora. Si "
-                                     "un disco tiene otros archivos, aparece como «Otro "
-                                     "disco» y no se copia automáticamente."),
-        ("Copiar el disco", "Conecte el disco de la grabadora al NAS. Cuando aparezca en la "
-                            "lista, haga clic en Copiar y elija la carpeta."),
+        ("Reconocimiento del disco", "El servidor reconoce automáticamente los discos que "
+                                     "solo tienen grabaciones de la grabadora. Si un disco "
+                                     "tiene otros archivos, aparece como «Otro disco» y no "
+                                     "se copia automáticamente."),
+        ("Copiar el disco", "Conecta el disco de la grabadora al servidor. Cuando aparezca en la "
+                            "lista, haz clic en «Copiar…» y elige la carpeta."),
         ("Seguridad", "La copia nunca modifica el disco ni reemplaza archivos que ya "
-                      "estén en el NAS."),
-        ("Formatear", "Borra todo el contenido del disco para que la grabadora vuelva a "
-                      "usarlo. Solo está disponible cuando la copia está completa y "
+                      "estén en el servidor."),
+        ("Formatear", "Borra todo el contenido del disco para que la grabadora pueda "
+                      "volver a usarlo. Solo está disponible cuando la copia está completa y "
                       "verificada."),
         ("Copia automática", "Si está activada, los discos de la grabadora se copian, se "
-                             "verifican y se borran en cuanto se conectan al NAS."),
+                             "verifican y se vacían en cuanto se conectan al servidor."),
     ]),
 ]
 SHORTCUTS = [(f"{_MOD}+1 a 4", "Cambiar de módulo"), ("F1", "Abrir o cerrar la ayuda"),

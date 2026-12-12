@@ -158,7 +158,7 @@ def parse_info(stderr: str) -> ClipInfo:
                 rotation = float(r.group(1))
         break
     if not width:
-        raise ClipError("No se encontró una pista de video.")
+        raise ClipError("No se encuentra la pista de video.")
     if round(abs(rotation)) % 180 == 90:
         width, height = height, width
 
@@ -257,18 +257,18 @@ def _check_audio(out_path: str, report: AudioReport, audio_src: str | None,
         report.after, report.peak = measure_final(out_path)
     if report.peak is not None and report.peak > TP:
         # Para el operador: qué notar y qué hacer. Los números quedan en el informe.
-        report.warnings.append("Tiene partes con volumen muy alto: escúchelo antes de usarlo.")
+        report.warnings.append("Tiene partes con volumen muy alto. Escúchalo antes de usarlo.")
     if report.after is not None and report.after < LUFS - LUFS_TOLERANCE:
         # Pasa con audios muy desparejos (videos de teléfono: partes casi en silencio
         # y golpes al máximo). Subirlo más exigiría comprimir tanto que se oiría mal.
         report.warnings.append(
             "Quedó más bajo que los demás videos: el original tiene partes muy suaves y "
-            "golpes muy fuertes, y subirlo más lo distorsionaría. Escúchelo antes de "
+            "golpes muy fuertes, y subirlo más lo distorsionaría. Escúchalo antes de "
             "usarlo; puede necesitar más volumen en la consola.")
     elif report.after is not None and report.after > LUFS + LUFS_TOLERANCE:
         report.warnings.append(
-            "Quedó más alto que los demás videos (el audio es muy corto o muy irregular). "
-            "Escúchelo antes de usarlo; puede necesitar menos volumen en la consola.")
+            "Quedó más alto que los demás videos porque el audio es muy corto o muy irregular. "
+            "Escúchalo antes de usarlo; puede necesitar menos volumen en la consola.")
     return report
 
 

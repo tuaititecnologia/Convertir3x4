@@ -187,11 +187,11 @@ def _remove(path: str):
 def _friendly(e: Exception) -> str:
     """Mensaje para el operador: qué pasó, sin el detalle técnico de ffmpeg."""
     if isinstance(e, clips.ClipError):
-        return ("No se pudo convertir el video: puede estar dañado o en un formato "
-                "que no se puede leer.")
+        return ("No se pudo convertir el video. Puede estar dañado o en un formato "
+                "no compatible.")
     if isinstance(e, FileNotFoundError):
-        return "No se encontró el archivo. Verifique que el disco o el NAS estén conectados."
+        return "No se encuentra el archivo. Comprueba que el disco o el servidor estén conectados."
     if isinstance(e, PermissionError):
-        return "No se puede guardar en esa carpeta por falta de permisos. Elija otra."
-    return ("No se pudo convertir este archivo. Intente nuevamente; si el problema persiste, "
-            "comuníquese con el responsable de la aplicación.")
+        return "No se puede guardar en esa carpeta por falta de permisos. Elige otra."
+    return ("No se pudo convertir este archivo. Vuelve a intentarlo y, si el problema "
+            "continúa, avisa al responsable de la aplicación.")

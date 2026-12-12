@@ -38,7 +38,7 @@ class PanelClient:
     # ------------------------------------------------------------ transporte
     def _pedir(self, metodo, ruta, datos=None, timeout=None):
         if not self.urls:
-            raise PanelSinConexion("Falta configurar la conexión con el NAS. Comuníquese con el administrador del NAS.")
+            raise PanelSinConexion("Falta configurar la conexión con el servidor. Pídesela al administrador del servidor.")
         orden = self.urls if self.url_activa not in self.urls else \
             [self.url_activa] + [u for u in self.urls if u != self.url_activa]
         cuerpo = json.dumps(datos).encode() if datos is not None else None
@@ -61,7 +61,7 @@ class PanelClient:
                 continue
         self.url_activa = None
         # El detalle técnico (`ultimo`) no se muestra: al operador le sirve qué hacer.
-        raise PanelSinConexion("No se pudo conectar con el NAS. Verifique que esté encendido "
+        raise PanelSinConexion("No se pudo conectar con el servidor. Comprueba que esté encendido "
                                "y que esta PC esté conectada a la red de la iglesia.")
 
     # ------------------------------------------------------------ consultas
@@ -113,10 +113,10 @@ def _mensaje_http(e: urllib.error.HTTPError) -> str:
     except ValueError:
         detalle = ""
     if e.code == 401:
-        return "El NAS no reconoce a esta PC. Comuníquese con el administrador del NAS."
+        return "El servidor no reconoce a esta PC. Avisa al administrador del servidor."
     if e.code == 403:
-        return "El NAS no acepta conexiones desde esta red."
-    return detalle[:1].upper() + detalle[1:] if detalle else "Se produjo un error en el NAS. Intente nuevamente en unos minutos."
+        return "El servidor no acepta conexiones desde esta red. Conéctate a la red de la iglesia."
+    return detalle[:1].upper() + detalle[1:] if detalle else "No se pudo completar la acción en el servidor. Vuelve a intentarlo en unos minutos."
 
 
 # ------------------------------------------------------------------ textos para la UI
@@ -177,26 +177,26 @@ def resumir(copia: dict | None, tarea: dict | None = None, disco: dict | None = 
     nuevo y por eso no tiene copia propia)."""
     if tarea and tarea.get("estado") == "corriendo":
         accion = "Verificando y formateando" if tarea.get("accion") == "formatear" else "Verificando"
-        return Resumen(accion, "Compara lo que hay en el disco con lo copiado en el NAS.",
+        return Resumen(accion, "Compara lo que hay en el disco con lo copiado en el servidor.",
                        None, "activo")
     if tarea and tarea.get("estado") == "error" and not (copia or {}).get("corriendo"):
-        que = "No se formateó" if tarea.get("accion") == "formatear" else "La verificación falló"
+        que = "No se formateó" if tarea.get("accion") == "formatear" else "Verificación fallida"
         return Resumen(que, tarea.get("mensaje") or "", None, "error")
     if disco and disco.get("admitido") is False:
-        return Resumen("El NAS no puede leer este disco", "Tiene un formato que el NAS no "
-                       "entiende. Hay que copiarlo desde una PC.", None, "aviso")
+        return Resumen("El servidor no puede leer este disco", "Tiene un formato que el servidor no "
+                       "reconoce. Cópialo desde una PC.", None, "aviso")
     if not copia:
         f = (disco or {}).get("formateado")
         if f:
             return Resumen(FASES["FORMATEADO"], f"Se vació el {fecha(f.get('fecha'))}, después de copiar "
                            f"{f.get('archivos', '?')} archivos. Listo para volver a grabar.", None, "ok")
-        return Resumen("Sin copiar", "Este disco nunca se copió al NAS.", None, "neutro")
+        return Resumen("Sin copiar", "Este disco nunca se copió al servidor.", None, "neutro")
     fase = copia.get("fase") or ""
     titulo = FASES.get(fase, fase.title() or "Desconocido")
     errores = int(copia.get("errores") or 0)
     if copia.get("corriendo"):
         if fase == "TERMINADO":   # modo auto: verifica y formatea dentro de la misma unidad
-            return Resumen("Verificando y formateando", "Copia completa. Dejando el disco vacío para la grabadora.", None, "activo")
+            return Resumen("Verificando y formateando", "Copia completa. Se está vaciando el disco para la grabadora.", None, "activo")
         hecho, falta = float(copia.get("copiado_gb") or 0), float(copia.get("falta_gb") or 0)
         total = hecho + falta
         pct = int(round(100 * hecho / total)) if total > 0 else 0
@@ -208,27 +208,27 @@ def resumir(copia: dict | None, tarea: dict | None = None, disco: dict | None = 
         return Resumen("Copiando" if fase == "COPIANDO" else titulo, " · ".join(partes), pct, "activo")
     if fase == "TERMINADO":
         v = copia.get("verificado")
-        det = f"{copia.get('archivos', '?')} archivos en el NAS."
+        det = f"{copia.get('archivos', '?')} archivos en el servidor."
         if v and not v.get("fallos"):
             det += f" Verificado el {fecha(v.get('fecha'))}."
         if copia.get("error"):
             det += f" {copia['error']}"
         return Resumen(titulo, det, None, "ok")
     if fase == "FORMATEADO":
-        return Resumen(titulo, "Todo se copió al NAS y el disco quedó vacío, listo para volver "
+        return Resumen(titulo, "Todo se copió al servidor y el disco quedó vacío, listo para volver "
                        "a grabar.", None, "ok")
     if fase == "CON_ERRORES":
-        return Resumen(titulo, f"{errores} archivos no se pudieron leer. El disco no se borrará: "
-                       "comuníquese con el administrador del NAS para intentar recuperarlos.",
+        return Resumen(titulo, f"No se pudieron leer {errores} archivos. El disco no se borrará: "
+                       "avisa al administrador del servidor para intentar recuperarlos.",
                        None, "aviso")
     if fase == "DETENIDA":
-        return Resumen(titulo, "Haga clic en Copiar para continuar desde donde se detuvo.", None, "aviso")
+        return Resumen(titulo, "Haz clic en «Copiar…» para continuar desde donde se detuvo.", None, "aviso")
     return Resumen(titulo, copia.get("error") or "", None, "error" if fase in
                    ("ERROR", "VERIFICACION_FALLIDA") else "neutro")
 
 
 # ------------------------------------------------------------------ contenido del disco
-_AVISAR = "Si vuelve a pasar, avise al responsable del NAS."
+_AVISAR = "Si vuelve a pasar, avisa al administrador del servidor."
 
 # Qué escribe copiar-disco.py (CDLM-Freenas) en `error`, y cómo se lo explica al
 # operador: (fragmento del texto técnico, qué pasó, qué hacer). El primero que
@@ -236,29 +236,29 @@ _AVISAR = "Si vuelve a pasar, avise al responsable del NAS."
 _ERRORES = (
     ("se desconecto",
      "El disco se desconectó en medio de la copia.",
-     "Vuelva a conectarlo y haga clic en «Copiar…»: sigue desde donde quedó."),
+     "Vuelve a conectarlo y haz clic en «Copiar…»: la copia continúa desde donde quedó."),
     ("no hay lugar",
-     "En el NAS no queda lugar para esta copia. No se copió nada más.",
-     "Avise al responsable del NAS para que libere espacio. El disco no se toca."),
+     "En el servidor no queda espacio para esta copia. No se copió nada más.",
+     "Avisa al administrador del servidor para que libere espacio. El disco no se modifica."),
     ("solo lectura",
-     "El NAS no pudo abrir el disco de forma segura, así que no lo copió para no "
-     "arriesgar lo grabado.",
-     "Desconéctelo y vuelva a conectarlo. " + _AVISAR),
+     "No se pudo abrir el disco de forma segura. Para no arriesgar lo grabado, no se "
+     "copió.",
+     "Desconéctalo y vuelve a conectarlo. " + _AVISAR),
     ("no se pudo montar",
-     "El NAS no pudo abrir el disco.",
-     "Desconéctelo, vuelva a conectarlo y pruebe de nuevo. Si sigue igual, el disco puede "
-     "estar dañado: avise al responsable del NAS."),
+     "No se pudo abrir el disco.",
+     "Desconéctalo, vuelve a conectarlo y haz clic en «Copiar…». Si sigue igual, el disco "
+     "puede estar dañado: avisa al administrador del servidor."),
     ("no coinciden",
-     "Al comparar el disco con lo copiado, hay archivos que no coinciden. Por eso el disco "
-     "no se vació.",
-     "Haga clic en «Copiar…» para copiarlo de nuevo y después vuelva a verificar. " + _AVISAR),
+     "Hay archivos del disco que no coinciden con lo copiado. Por eso el disco no se "
+     "vació.",
+     "Haz clic en «Copiar…» para copiarlo de nuevo y después vuelve a verificarlo. " + _AVISAR),
     ("no se pudieron copiar",
-     "Algunos archivos del disco no se pudieron leer. El resto está en el NAS.",
-     "Pruebe «Volver a intentar lo que falló…». El disco no se borra hasta que esté todo "
-     "copiado. " + _AVISAR),
-    ("detenida a mano",
+     "Algunos archivos del disco no se pudieron leer. El resto está en el servidor.",
+     "Haz clic en «Volver a intentar lo que falló…». El disco no se borra hasta que esté "
+     "todo copiado. " + _AVISAR),
+    ("detenida",          # el NAS escribe «detenida a mano»
      "Alguien detuvo la copia.",
-     "Haga clic en «Copiar…» para continuar desde donde se detuvo."),
+     "Haz clic en «Copiar…» para continuar desde donde se detuvo."),
 )
 _NO_SE_FORMATEO = (
     ("verificacion fallo",
@@ -283,8 +283,8 @@ def explicar(copia: dict | None) -> tuple[str, str] | None:
         motivo = next((m for clave, m in _NO_SE_FORMATEO if clave in error), None)
         return ("La copia está completa, pero el disco no se vació para volver a grabar"
                 + (f": {motivo}." if motivo else "."),
-                "Pruebe «Verificar» y después «Formatear…». Mientras tanto, lo grabado está "
-                "en el disco y en el NAS.")
+                "Haz clic en «Verificar» y después en «Formatear…». Mientras tanto, lo grabado "
+                "está en el disco y en el servidor.")
     if fase not in ("ERROR", "CON_ERRORES", "VERIFICACION_FALLIDA", "DETENIDA") and not error:
         return None
     for clave, que, hacer in _ERRORES:
@@ -292,8 +292,9 @@ def explicar(copia: dict | None) -> tuple[str, str] | None:
             return que, hacer
     if fase == "DETENIDA":
         return _ERRORES[-1][1], _ERRORES[-1][2]
-    return ("La copia se interrumpió por un problema en el NAS.",
-            "Pruebe de nuevo con «Copiar…». " + _AVISAR + " Muéstrele el detalle técnico.")
+    return ("La copia se interrumpió por un problema en el servidor.",
+            "Vuelve a intentarlo con «Copiar…». Si vuelve a pasar, avisa al administrador "
+            "del servidor y muéstrale el detalle técnico.")
 
 
 def _capacidad(texto) -> str:
@@ -447,19 +448,19 @@ def nota_operador(disco: dict | None) -> str:
     if not nota:
         return ""
     if "modo automatico esta apagado" in nota:
-        return ("La copia automática está desactivada. Si es un disco de la grabadora, haga clic en Copiar.")
+        return ("La copia automática está desactivada. Si es un disco de la grabadora, haz clic en «Copiar…».")
     if "no es un disco de hyperdeck" in nota:
-        return ("No es un disco de la grabadora (contiene otros archivos), por eso no se "
-                "copia automáticamente. Si desea copiarlo de todos modos, haga clic en Copiar.")
+        return ("No es un disco de la grabadora (tiene otros archivos), por eso no se copia "
+                "automáticamente. Para copiarlo de todos modos, haz clic en «Copiar…».")
     if "no es de la hyperdeck" in nota:
         return "No es un disco de la grabadora, por eso no se copia automáticamente."
     if "vacio, listo para grabar" in nota:
         return "Está vacío, listo para la grabadora."
     if "montado en otro lado" in nota:
-        return "El disco está en uso en otra parte del NAS, por eso no se copió automáticamente."
+        return "Otro programa del servidor está usando el disco, por eso no se copió automáticamente."
     if "disco de hyperdeck," in nota or "ya hay una copia corriendo" in nota:
         return ""                # el estado de la copia ya lo dice
-    return "El NAS no pudo revisar este disco automáticamente. Si es de la grabadora, haga clic en Copiar."
+    return "No se pudo revisar este disco automáticamente. Si es de la grabadora, haz clic en «Copiar…»."
 
 
 def acciones_para(disco: dict, copia: dict | None, tarea: dict | None) -> set[str]:

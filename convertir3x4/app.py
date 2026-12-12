@@ -227,8 +227,8 @@ class MainWindow(QMainWindow):
         b = self._nav.button(self.stack.indexOf(self.discos_tab))
         b.set_badge(n)
         b.setToolTip("Grabadora" + ("" if not n else
-                     "  ·  hay un disco nuevo conectado al NAS" if n == 1 else
-                     f"  ·  hay {n} discos nuevos conectados al NAS"))
+                     "  ·  hay un disco nuevo conectado al servidor" if n == 1 else
+                     f"  ·  hay {n} discos nuevos conectados al servidor"))
 
     def _focus_module(self, index: int):
         """Al cambiar de módulo, el foco va a su lugar natural (o a ningún lado).

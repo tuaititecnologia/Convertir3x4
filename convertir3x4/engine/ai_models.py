@@ -82,7 +82,7 @@ def ensure(models_dir: str, progress_cb=None):
                     progress_cb(done, total, name)
         if h.hexdigest() != sha:
             os.remove(part)
-            raise RuntimeError(f"El modelo {name} se descargó dañado. Intente nuevamente.")
+            raise RuntimeError(f"No se pudo descargar el modelo {name}: el archivo llegó dañado. Vuelve a intentarlo.")
         os.replace(part, dst)
 
 

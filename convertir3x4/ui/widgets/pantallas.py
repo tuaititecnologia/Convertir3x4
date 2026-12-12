@@ -186,7 +186,7 @@ class AdministrarPantallas(QDialog):
 
         def error(e):
             self.lbl_estado.setText(
-                f"Ya hay una pantalla «{nombre}». Elija otro nombre." if "ya hay" in str(e)
+                f"Ya hay una pantalla «{nombre}». Elige otro nombre." if "ya hay" in str(e)
                 else texto_para(e))
         self._srv.pedir(lambda repo: repo.guardar_pantalla(nombre, ancho, alto, pantalla_id),
                         ok=ok, error=error)

@@ -94,7 +94,7 @@ class _ArbolBase(QDialog):
         self.tree = QTreeWidget()
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["Carpeta", "En el catálogo"])
-        self.tree.setAccessibleName("Carpetas del NAS")
+        self.tree.setAccessibleName("Carpetas del servidor")
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
@@ -102,12 +102,12 @@ class _ArbolBase(QDialog):
         lay.addWidget(self.tree, 1)
 
         fila = QHBoxLayout()
-        self.lbl_lectura = QLabel("Pidiendo las carpetas al NAS…")
+        self.lbl_lectura = QLabel("Pidiendo las carpetas al servidor…")
         self.lbl_lectura.setObjectName("muted")
         self.lbl_lectura.setWordWrap(True)
         fila.addWidget(self.lbl_lectura, 1)
         self.btn_actualizar = QPushButton("Actualizar")
-        self.btn_actualizar.setToolTip("Vuelve a pedir al NAS la lista de carpetas")
+        self.btn_actualizar.setToolTip("Volver a pedir al servidor la lista de carpetas")
         self.btn_actualizar.clicked.connect(self.actualizar)
         fila.addWidget(self.btn_actualizar)
         lay.addLayout(fila)
@@ -210,14 +210,14 @@ class _ArbolBase(QDialog):
             return
         cuando = _cuando(self._leidas)
         if not self._leidas:
-            texto = ("El NAS todavía no leyó las carpetas. Se muestran solo las que ya "
+            texto = ("El servidor todavía no leyó las carpetas. Se muestran solo las que ya "
                      "estaban elegidas.")
         elif no_respondio:
-            texto = f"El NAS no respondió. Se muestran las carpetas leídas {cuando}."
+            texto = f"El servidor no respondió. Se muestran las carpetas leídas {cuando}."
         elif self._esperando:
-            texto = f"Pidiendo las carpetas al NAS… (se muestran las leídas {cuando})"
+            texto = f"Pidiendo las carpetas al servidor… (se muestran las leídas {cuando})"
         else:
-            texto = f"Carpetas del NAS leídas {cuando}."
+            texto = f"Carpetas del servidor leídas {cuando}."
         self.lbl_lectura.setText(texto)
 
     # ------------------------------------------------------------- dibujo
@@ -243,7 +243,7 @@ class _ArbolBase(QDialog):
     def _texto_info(self, carpeta: str, contrarias: dict[str, int]) -> str:
         partes = []
         if carpeta and carpeta not in self._arbol.en_nas:
-            partes.append("No está en el NAS")
+            partes.append("No está en el servidor")
         cant = _cantidad(*self._arbol.totales(carpeta))
         if cant:
             partes.append(cant)
@@ -306,9 +306,9 @@ class ElegirCarpetas(_ArbolBase):
     def __init__(self, parent=None, srv=None):
         super().__init__(
             parent, srv, "Carpetas que se catalogan",
-            "Tilde las carpetas del NAS que quiere encontrar en Buscar. Tildar o destildar una "
-            "carpeta cambia también todo lo de adentro, y después puede cambiar una por una. "
-            "Una carpeta que se cree más adelante toma la marca de la carpeta que la contiene.")
+            "Marca las carpetas del servidor que quieres encontrar en Buscar. Al marcar o desmarcar "
+            "una carpeta también cambian todas sus subcarpetas; después puedes cambiarlas una "
+            "por una. Una carpeta nueva toma la marca de la carpeta que la contiene.")
         self._originales: dict[str, bool] | None = None
         self.tree.itemChanged.connect(self._al_tildar)
 
@@ -341,8 +341,10 @@ class ElegirCarpetas(_ArbolBase):
         n = contrarias.get(carpeta, 0)
         if n:
             propio = self._arbol.estados[carpeta]
-            extra = (f"{n} excluida{'s' if n > 1 else ''} adentro" if propio else
-                     f"{n} elegida{'s' if n > 1 else ''} adentro")
+            if propio:
+                extra = "1 subcarpeta sin marcar" if n == 1 else f"{n} subcarpetas sin marcar"
+            else:
+                extra = "1 subcarpeta marcada" if n == 1 else f"{n} subcarpetas marcadas"
             texto = f"{texto} · {extra}" if texto else extra
         return texto
 
@@ -423,17 +425,17 @@ class ElegirCarpetas(_ArbolBase):
         msg.setIcon(QMessageBox.Icon.Warning)
         msg.setWindowTitle("Guardar las carpetas")
         msg.setText(f"{_cantidad(fotos, videos).capitalize()} del catálogo quedan fuera de las "
-                    "carpetas elegidas. ¿Los elimina del catálogo o los deja?")
+                    "carpetas marcadas. ¿Quieres quitarlos del catálogo o dejarlos?")
         detalle = "\n".join(f"  • {c or RAIZ}: {_cantidad(*n)}"
                             for c, n in sorted(salen.items())[:8])
         if len(salen) > 8:
             detalle += f"\n  … y {len(salen) - 8} carpetas más"
         msg.setInformativeText(
-            f"{detalle}\n\nSi los elimina, se pierden sus etiquetas. Si los deja, siguen en "
-            "Buscar y se aprovechan si la carpeta vuelve a elegirse. Los archivos del NAS no "
-            "se tocan.")
+            f"{detalle}\n\nSi los quitas, se pierden sus etiquetas. Si los dejas, siguen en "
+            "Buscar y se aprovechan si vuelves a marcar la carpeta. Los archivos del servidor no "
+            "se modifican.")
         dejar = msg.addButton("Dejarlos", QMessageBox.ButtonRole.AcceptRole)
-        eliminar = msg.addButton("Eliminarlos del catálogo", QMessageBox.ButtonRole.DestructiveRole)
+        eliminar = msg.addButton("Quitarlos del catálogo", QMessageBox.ButtonRole.DestructiveRole)
         cancelar = msg.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
         msg.setDefaultButton(dejar)
         msg.setEscapeButton(cancelar)
@@ -449,7 +451,7 @@ class ElegirCarpetas(_ArbolBase):
         if self._arbol is not None and self._arbol.marcas() != self._originales:
             if not confirmar(self, "Carpetas que se catalogan",
                              "Hay cambios sin guardar. ¿Cerrar sin guardarlos?", "",
-                             "Cerrar sin guardar", "Seguir eligiendo", peligro=True):
+                             "Cerrar sin guardar", "Seguir editando", peligro=True):
                 return
         super().reject()
 
@@ -459,8 +461,8 @@ class ElegirUnaCarpeta(_ArbolBase):
 
     def __init__(self, parent=None, srv=None):
         super().__init__(
-            parent, srv, "Elija la carpeta",
-            "Solo se pueden elegir carpetas que se catalogan. Las demás se ven en gris.")
+            parent, srv, "Carpeta para catalogar",
+            "Solo se pueden elegir las carpetas que se catalogan. Las demás aparecen en gris.")
         self.carpeta: str | None = None
         self.tree.currentItemChanged.connect(lambda *_: self._botones())
         self.tree.itemDoubleClicked.connect(lambda *_: self._aceptar())

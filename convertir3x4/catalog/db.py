@@ -39,7 +39,7 @@ LLAVE_CATALOGAR = 0x43415441  # "CATA": junto con hashtext(carpeta), una pasada 
 class CatalogoNoDisponible(Exception):
     """El servidor del catálogo no responde (NAS apagado, sin red, etc.)."""
 
-    MENSAJE = "El catálogo no está disponible: el NAS no responde."
+    MENSAJE = "El catálogo no está disponible: el servidor no responde."
 
     def __init__(self, detalle: str = ""):
         super().__init__(self.MENSAJE)
@@ -49,7 +49,7 @@ class CatalogoNoDisponible(Exception):
 class CatalogoNoConfigurado(Exception):
     """Esta PC no tiene `catalogo.ini` (ni las variables de desarrollo)."""
 
-    MENSAJE = ("Esta PC no tiene configurada la conexión al catálogo. Complétela con "
+    MENSAJE = ("Esta PC no tiene configurada la conexión al catálogo. Configúrala con "
                "«Conexión…».")
 
     def __init__(self, detalle: str = ""):
@@ -65,7 +65,7 @@ class CatalogoIncompatible(Exception):
     """El catálogo fue actualizado por una versión más nueva de la app."""
 
     MENSAJE = ("Esta versión de la aplicación es anterior a la del catálogo. "
-               "Instale la versión nueva para usarlo.")
+               "Instala la versión nueva para usarlo.")
 
     def __init__(self, version_base: int, version_app: int):
         super().__init__(self.MENSAJE)
@@ -338,7 +338,7 @@ CREATE TABLE tag_rejection (
     PRIMARY KEY (media_id, tag_id)
 );
 
--- Personas reconocibles: SOLO las cargadas a mano (pastores, invitados).
+-- Personas reconocibles: SOLO las cargadas manualmente (pastores, invitados).
 -- Se guardan las firmas de sus fotos de referencia; de nadie más.
 CREATE TABLE person (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

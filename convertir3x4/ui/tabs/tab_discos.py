@@ -111,10 +111,10 @@ class DiscosTab(QWidget):
         # para cualquier disco (decisión del 15/11/2026).
         lay.addWidget(_title("Discos de la grabadora"))
         lay.addWidget(_text(
-            "Para guardar en el NAS lo grabado, conecte el disco de la grabadora al NAS. "
-            "El NAS lo reconoce porque contiene únicamente grabaciones; con la copia "
-            "automática activada, lo copia y lo deja vacío para volver a grabar. Los demás "
-            "discos aparecen en la lista, pero no se copian automáticamente."))
+            "Para guardar lo grabado en el servidor, conecta el disco de la grabadora al servidor. "
+            "El servidor lo reconoce porque solo tiene grabaciones. Con la copia automática "
+            "activada, lo copia y lo deja vacío para volver a grabar. Los demás discos "
+            "aparecen en la lista, pero no se copian automáticamente."))
 
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
@@ -137,8 +137,8 @@ class DiscosTab(QWidget):
         self.btn_config.setObjectName("btn_icon")
         icons.set_icon(self.btn_config, "settings", 16, "text_2")
         self.btn_config.setFixedSize(30, 30)
-        self.btn_config.setToolTip("Conexión con el NAS (la configura el administrador del NAS)")
-        self.btn_config.setAccessibleName("Conexión con el NAS")
+        self.btn_config.setToolTip("Conexión con el servidor (solo para el administrador del servidor)")
+        self.btn_config.setAccessibleName("Conexión con el servidor")
         self.btn_config.clicked.connect(self._configurar)
         row.addWidget(self.btn_config)
         lay.addLayout(row)
@@ -152,17 +152,17 @@ class DiscosTab(QWidget):
 
         self.chk_auto = QCheckBox("Copia automática")
         self.chk_auto.setToolTip(
-            "Cuando se conecta un disco de la grabadora, se copia, se verifica que la copia "
-            "esté completa y se borra para volver a grabar. Si ocurre un error, no se borra.")
+            "Cuando se conecta un disco de la grabadora, se copia, se comprueba que la copia "
+            "esté completa y se vacía para volver a grabar. Si hay algún problema, no se vacía.")
         self.chk_auto.setEnabled(False)
         self.chk_auto.clicked.connect(self._toggle_auto)
         blay.addWidget(self.chk_auto)
 
         blay.addSpacing(18)
-        blay.addWidget(_title("Discos conectados al NAS"))
+        blay.addWidget(_title("Discos conectados al servidor"))
         self.cards_box = QVBoxLayout()
         self.cards_box.setSpacing(8)
-        self.lbl_sin_discos = QLabel("No hay discos conectados al NAS. Conecte el disco de la grabadora para copiarlo.")
+        self.lbl_sin_discos = QLabel("No hay discos conectados al servidor. Conecta el disco de la grabadora para copiarlo.")
         self.lbl_sin_discos.setObjectName("muted")
         self.cards_box.addWidget(self.lbl_sin_discos)
         blay.addLayout(self.cards_box)
@@ -170,7 +170,7 @@ class DiscosTab(QWidget):
         blay.addSpacing(18)
         blay.addWidget(_title("Historial de copias"))
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Disco", "Estado", "Carpeta en el NAS", "Actualizado"])
+        self.tree.setHeaderLabels(["Disco", "Estado", "Carpeta en el servidor", "Actualizado"])
         self.tree.setRootIsDecorated(False)
         self.tree.setAccessibleName("Historial de copias")
         # Ancho inicial: vacía (mientras conecta) los títulos no quedan cortados
@@ -189,9 +189,8 @@ class DiscosTab(QWidget):
         self.lado_detalle = QWidget()
         ld = QVBoxLayout(self.lado_detalle)
         ld.setContentsMargins(0, 0, 0, 0)
-        self.lbl_sin_copia = QLabel("Elija una copia del historial para ver todo lo que se "
-                                    "sabe de ella: qué pasó, los datos del disco y los "
-                                    "archivos copiados.")
+        self.lbl_sin_copia = QLabel("Selecciona una copia del historial para ver qué pasó, "
+                                    "los datos del disco y los archivos copiados.")
         self.lbl_sin_copia.setObjectName("muted")
         self.lbl_sin_copia.setWordWrap(True)
         self.lbl_sin_copia.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -263,7 +262,7 @@ class DiscosTab(QWidget):
         self.lbl_copiados_estado.setWordWrap(True)
         archivos.addWidget(self.lbl_copiados_estado)
         self.lista_copiados = QTreeWidget()
-        self.lista_copiados.setHeaderLabels(["En el disco", "En el NAS", "Tamaño", "Copiado"])
+        self.lista_copiados.setHeaderLabels(["En el disco", "En el servidor", "Tamaño", "Copiado"])
         self.lista_copiados.setRootIsDecorated(False)
         self.lista_copiados.setAccessibleName("Archivos copiados")
         self.lista_copiados.setTextElideMode(Qt.TextElideMode.ElideMiddle)
@@ -283,12 +282,12 @@ class DiscosTab(QWidget):
         self.btn_log = QPushButton("Ver el detalle técnico")
         self.btn_log.setObjectName("btn_link")
         self.btn_log.setCheckable(True)
-        self.btn_log.setToolTip("Registro de la copia, para el administrador del NAS")
+        self.btn_log.setToolTip("Registro de la copia, para el administrador del servidor")
         self.btn_log.toggled.connect(self._toggle_log)
         pc.addWidget(self.btn_log, 0, Qt.AlignmentFlag.AlignLeft)
         self.txt_log = QPlainTextEdit()
         self.txt_log.setReadOnly(True)
-        self.txt_log.setPlaceholderText("Seleccione una copia de la lista para ver el detalle.")
+        self.txt_log.setPlaceholderText("Selecciona una copia de la lista para ver el detalle.")
         self.txt_log.setAccessibleName("Detalle técnico de la copia")
         self.txt_log.setMinimumHeight(180)
         self.txt_log.setVisible(False)
@@ -402,7 +401,7 @@ class DiscosTab(QWidget):
 
     def _animar_conectando(self):
         self._puntos = (self._puntos % 3) + 1
-        self.lbl_conexion.setText("Conectando con el NAS" + "." * self._puntos)
+        self.lbl_conexion.setText("Conectando con el servidor" + "." * self._puntos)
 
     def _reintentar(self):
         self._set_conexion("conectando")
@@ -488,7 +487,7 @@ class DiscosTab(QWidget):
     def _aplicar(self, est: dict, url: str | None):
         self._estado = est
         hora = (est.get("hora") or "")[11:16]
-        self._set_conexion("ok", f"Conectado al NAS · actualizado a las {hora}")
+        self._set_conexion("ok", f"Conectado al servidor · actualizado a las {hora}")
         self.chk_auto.setEnabled(True)
         self.chk_auto.setChecked(bool(est.get("auto")))
 
@@ -621,7 +620,7 @@ class DiscosTab(QWidget):
         self.caja_copia.style().polish(self.caja_copia)
         filas = ficha(c)
         if c.get("destino"):
-            filas.append(("Carpeta en el NAS", self._carpeta(c["destino"])))
+            filas.append(("Carpeta en el servidor", self._carpeta(c["destino"])))
         self._filas_copia = filas
         self._pintar_datos(filas)
         self.panel_copia.setVisible(True)
@@ -636,10 +635,10 @@ class DiscosTab(QWidget):
     def _pedir_copiados(self, uuid):
         self.lista_copiados.clear()
         self.lista_copiados.setVisible(False)
-        self.lbl_copiados_estado.setText("Trayendo la lista del NAS…")
+        self.lbl_copiados_estado.setText("Cargando la lista de archivos…")
         self.lbl_copiados_estado.setVisible(True)
         if not uuid or self.client is None:
-            self.lbl_copiados_estado.setText("No se puede consultar el NAS.")
+            self.lbl_copiados_estado.setText("No se puede consultar el servidor.")
             return
         client = self.client
 
@@ -650,19 +649,19 @@ class DiscosTab(QWidget):
 
         def fallo(msg):
             if uuid == self._log_uuid:
-                self.lbl_copiados_estado.setText("No se pudo traer la lista de archivos. "
+                self.lbl_copiados_estado.setText("No se pudo cargar la lista de archivos. "
                                                  + _amigable(msg))
         self._run(lambda: client.copiados(uuid), ok, fallo)
 
     def _mostrar_copiados(self, datos: dict | None):
         if datos is None:
-            self.lbl_copiados_estado.setText("El NAS todavía no informa la lista de archivos: "
-                                             "hay que actualizar el servicio de la Grabadora.")
+            self.lbl_copiados_estado.setText("Lista de archivos no disponible. Para verla, hay "
+                                             "que actualizar el servicio de la Grabadora en el servidor.")
             return
         filas = filas_copiados(datos)
         self._agregar_inicio_fin(datos)
         if not filas:
-            self.lbl_copiados_estado.setText("Esta copia no tiene archivos anotados.")
+            self.lbl_copiados_estado.setText("Esta copia no tiene archivos registrados.")
             return
         total, errores = int(datos.get("total") or 0), len(datos.get("errores") or [])
         txt = "1 archivo copiado" if total == 1 else f"{total} archivos copiados"
@@ -703,7 +702,7 @@ class DiscosTab(QWidget):
         _vaciar(self.grid_copia)
         d = dict(filas)
         disco = [("Modelo", d.get("Disco")), ("Número de serie", d.get("Número de serie"))]
-        copia = [(k, d.get(k)) for k in ("Carpeta en el NAS", "Empezó", "Terminó", "Archivos",
+        copia = [(k, d.get(k)) for k in ("Carpeta en el servidor", "Empezó", "Terminó", "Archivos",
                                          "Copiado", "Verificación", "Vaciado")]
         for grid, pares in ((self.grid_disco, disco), (self.grid_copia, copia)):
             fila = 0
@@ -725,7 +724,7 @@ class DiscosTab(QWidget):
     def _set_log(self, texto):
         bar = self.txt_log.verticalScrollBar()
         al_final = bar.value() >= bar.maximum() - 4
-        self.txt_log.setPlainText(texto or "(sin detalle)")
+        self.txt_log.setPlainText(texto or "Sin detalle técnico.")
         if al_final:
             bar.setValue(bar.maximum())
 
@@ -758,10 +757,10 @@ class DiscosTab(QWidget):
     def copiar(self, disco: dict, reintentar=False):
         if reintentar:
             if not confirmar(
-                    self, "Volver a intentar", "¿Intentar copiar de nuevo lo que falló?",
-                    "El disco tiene partes dañadas y cada intento puede empeorarlo. Se "
-                    "recomienda solicitar al administrador del NAS que recupere esos archivos.",
-                    "Intentar de nuevo", peligro=True):
+                    self, "Volver a intentar", "¿Volver a copiar los archivos que no se pudieron leer?",
+                    "El disco tiene partes dañadas y cada intento puede empeorarlo. Lo más "
+                    "seguro es pedir al administrador del servidor que recupere esos archivos.",
+                    "Volver a intentar", peligro=True):
                 return
         # El operador ve y escribe la carpeta dentro de Multimedia
         # ("Historial/Reuniones/2026-11-15"), no la ruta del sistema del NAS.
@@ -770,13 +769,13 @@ class DiscosTab(QWidget):
             self._estado.get("destino_auto", raiz)
         rel, ok = QInputDialog.getText(
             self, "Copiar disco",
-            f"¿En qué carpeta de Multimedia desea copiar {_nombre(disco)}?\n"
+            f"Escribe la carpeta de Multimedia donde se copiará {_nombre(disco)}.\n"
             "Si no existe, se crea.", QLineEdit.EchoMode.Normal, self._carpeta(previo))
         rel = rel.strip().strip("/").replace("\\", "/")
         if not ok or not rel:
             return
         if ".." in rel.split("/"):
-            QMessageBox.warning(self, "Copiar disco", "Elija una carpeta dentro de Multimedia.")
+            QMessageBox.warning(self, "Copiar disco", "No se puede copiar fuera de Multimedia. Escribe una carpeta dentro de Multimedia.")
             return
         destino = raiz.rstrip("/") + "/" + rel
         self.settings.setValue("nas/ultimo_destino", destino)
@@ -785,7 +784,7 @@ class DiscosTab(QWidget):
 
     def detener(self, disco: dict):
         if confirmar(self, "Detener copia", f"¿Detener la copia de {_nombre(disco)}?",
-                     "Lo que ya se copió queda en el NAS. Con Copiar sigue desde donde quedó.",
+                     "Lo que ya se copió queda en el servidor. Con «Copiar…», la copia continúa desde donde quedó.",
                      "Detener copia", cancelar="Seguir copiando", peligro=True):
             client, uuid = self.client, disco["uuid"]
             self._accion(lambda: client.detener(uuid))
@@ -803,11 +802,11 @@ class DiscosTab(QWidget):
     def _toggle_auto(self, activo: bool):
         if not activo:
             if not confirmar(
-                    self, "Copia automática", "¿Apagar la copia automática?",
-                    "Sin ella, cada disco de la grabadora deberá copiarse y formatearse "
+                    self, "Copia automática", "¿Desactivar la copia automática?",
+                    "Sin ella, cada disco de la grabadora se tiene que copiar y formatear "
                     "manualmente desde aquí. Si un disco vuelve a la grabadora sin formatear, "
-                    "se llena y la grabación se interrumpe.",
-                    "Apagar", cancelar="Dejarla encendida", peligro=True):
+                    "se llena y la grabación se detiene.",
+                    "Desactivar", cancelar="Mantenerla activada", peligro=True):
                 self.chk_auto.setChecked(True)
                 return
         client = self.client
@@ -910,9 +909,9 @@ class _DiscoCard(QFrame):
             self.lbl_tipo.setText("Disco de la grabadora" if tipo == "grabadora" else "Otro disco")
             self.lbl_tipo.setObjectName("pill_grabadora" if tipo == "grabadora" else "pill_otro")
             self.lbl_tipo.setToolTip(
-                "El NAS lo reconoce porque solo tiene grabaciones de la grabadora."
+                "El servidor lo reconoce porque solo tiene grabaciones de la grabadora."
                 if tipo == "grabadora" else
-                "Contiene otros archivos además de grabaciones, por eso no se copia automáticamente.")
+                "Tiene otros archivos además de grabaciones, por eso no se copia automáticamente.")
             self.lbl_tipo.style().unpolish(self.lbl_tipo)
             self.lbl_tipo.style().polish(self.lbl_tipo)
         r = resumir(copia, tarea, disco)
@@ -944,7 +943,7 @@ class _DiscoCard(QFrame):
         if copia and copia.get("fase") == "TERMINADO":
             self.botones["copiar"].setText("Copiar lo nuevo…")
             self.botones["copiar"].setToolTip(
-                "Si el disco se volvió a usar, copia solo lo que se grabó después.")
+                "Si el disco se volvió a usar, copia solo lo grabado después de la última copia.")
         else:
             self.botones["copiar"].setText("Copiar…")
             self.botones["copiar"].setToolTip("")
@@ -990,11 +989,11 @@ class _FormatearDialog(QDialog):
             f"<b>{_nombre(disco)}</b><br><br>"
             f"Está copiado en <b>{parent._carpeta(copia.get('destino'))}</b> "
             f"({copia.get('archivos', '?')} archivos).<br><br>"
-            "Antes de borrar, el NAS revisa que la copia esté completa. Si falta algo, o el "
-            "disco tiene algo grabado después de la copia, no lo borra.<br><br>"
-            "<b>Se va a borrar todo lo que tiene el disco. No se puede deshacer.</b>"))
+            "Antes de borrar, el servidor comprueba que la copia esté completa. Si falta algo, o "
+            "el disco tiene algo grabado después de la copia, no lo borra.<br><br>"
+            "<b>Se borrará todo el contenido del disco. No se puede deshacer.</b>"))
         self.txt = QLineEdit()
-        self.txt.setPlaceholderText("Escriba FORMATEAR para confirmar")
+        self.txt.setPlaceholderText("Escribe FORMATEAR para confirmar")
         self.txt.setAccessibleName("Confirmación")
         lay.addWidget(self.txt)
         self.botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok |
@@ -1013,14 +1012,14 @@ class _ConexionDialog(QDialog):
     def __init__(self, parent, settings: QSettings):
         super().__init__(parent)
         self.settings = settings
-        self.setWindowTitle("Conexión con el NAS")
+        self.setWindowTitle("Conexión con el servidor")
         lay = QVBoxLayout(self)
         lay.addWidget(_text(
-            "Esta configuración corresponde al administrador del NAS. Si hay más de una "
-            "dirección, sepárelas con comas: se prueban en orden."))
+            "Solo para el administrador del servidor. Si hay más de una dirección, sepáralas "
+            "con comas: se prueban en orden."))
         form = QFormLayout()
         self.txt_urls = QLineEdit(settings.value("nas/panel_urls", "") or ",".join(URLS_POR_DEFECTO))
-        form.addRow("Dirección del NAS:", self.txt_urls)
+        form.addRow("Dirección del servidor:", self.txt_urls)
         self.txt_token = QLineEdit(settings.value("nas/panel_token", ""))
         self.txt_token.setEchoMode(QLineEdit.EchoMode.Password)
         form.addRow("Clave de acceso:", self.txt_token)
@@ -1044,7 +1043,7 @@ def _amigable(msg: str) -> str:
     (un error interno de Python) se reemplaza por una frase entendible."""
     if msg.startswith(("PanelError", "PanelSinConexion")):
         return msg.split(": ", 1)[1]
-    return "Error de comunicación con el NAS. Intente nuevamente en unos minutos."
+    return "No se pudo comunicar con el servidor. Vuelve a intentarlo en unos minutos."
 
 def _nombre(disco: dict) -> str:
     modelo = disco.get("modelo") or "Disco"

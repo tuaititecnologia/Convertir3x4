@@ -97,19 +97,19 @@ class ConvertTab(QWidget):
         bar.setSpacing(6)
         self.btn_load = QPushButton("Agregar")
         icons.set_icon(self.btn_load, "plus", 16, "text")
-        self.btn_load.setToolTip("Agregar fotos o videos de la PC o del NAS")
+        self.btn_load.setToolTip("Agregar fotos o videos de la PC o del servidor")
         bar.addWidget(self.btn_load)
         self.btn_link = QPushButton("Pegar enlace")
         icons.set_icon(self.btn_link, "link", 15, "text")
         self.btn_link.setToolTip("Descargar un video de YouTube, Facebook u otro sitio")
         bar.addWidget(self.btn_link)
         self.btn_remove = self._icon_button("trash-2", "Quitar de la lista lo seleccionado (Supr). "
-                                                       "Los archivos no se borran.")
+                                                       "Los archivos no se eliminan.")
         self.btn_remove.setEnabled(False)
         bar.addWidget(self.btn_remove)
         self.btn_clear = QPushButton("Vaciar")
         self.btn_clear.setToolTip("Quitar todo de la lista para empezar de nuevo. "
-                                  "Los archivos no se borran.")
+                                  "Los archivos no se eliminan.")
         self.btn_clear.setEnabled(False)
         bar.addWidget(self.btn_clear)
         bar.addSpacing(8)
@@ -150,7 +150,7 @@ class ConvertTab(QWidget):
         lr.setContentsMargins(10, 8, 10, 8)
         lr.setSpacing(8)
         self.txt_link = QLineEdit()
-        self.txt_link.setPlaceholderText("Pegue el enlace de YouTube o Facebook y presione Enter…")
+        self.txt_link.setPlaceholderText("Pega el enlace de YouTube o Facebook y presiona Enter…")
         self.txt_link.setAccessibleName("Enlace del video a descargar")
         lr.addWidget(self.txt_link, 1)
         self.btn_link_go = QPushButton("Descargar")
@@ -203,7 +203,7 @@ class ConvertTab(QWidget):
         self.list_widget.setAccessibleName("Fotos y videos para convertir")
         self.list_widget.set_empty_text(
             "Todavía no hay elementos para convertir.\n"
-            "Use «Agregar» para elegir fotos o videos, o «Pegar enlace» para descargar uno de internet.")
+            "Haz clic en «Agregar» para elegir fotos o videos, o en «Pegar enlace» para descargar uno de internet.")
         left.addWidget(self.list_widget, 1)
 
         # --- barra inferior: orden · tamaño
@@ -282,7 +282,7 @@ class ConvertTab(QWidget):
             b.setAccessibleName("Una foto o video por pantalla" if n == 1 else
                                 "Dos fotos o videos en la misma pantalla")
             b.setToolTip("Cada foto o video en su propia pantalla" if n == 1 else
-                         "Dos elementos por pantalla, en el orden de la grilla")
+                         "Dos elementos por pantalla, en el orden de la cuadrícula")
             b.setProperty("n", n)
             self._por_pantalla.addButton(b, n)
             self._btn_por_pantalla[n] = b
@@ -541,7 +541,7 @@ class ConvertTab(QWidget):
                     continue
                 item.setData(MTIME_ROLE, 0)
                 item.setData(STATE_ROLE, "missing")
-                item.setToolTip(f"No se encuentra:\n{path}\nVerifique que el disco o el NAS estén conectados.")
+                item.setToolTip(f"No se encuentra el archivo:\n{path}\nComprueba que el disco o el servidor estén conectados.")
             else:
                 item.setData(MTIME_ROLE, os.path.getmtime(path))
                 item.setToolTip(path)
@@ -677,8 +677,8 @@ class ConvertTab(QWidget):
         if not path:           # un link que todavía se está bajando
             return
         if not open_file(path):
-            self._show_status(f"No se puede abrir {os.path.basename(path)}: no se encuentra el "
-                              "archivo. Verifique que el disco o el NAS estén conectados.")
+            self._show_status(f"No se encuentra {os.path.basename(path)}. Comprueba que "
+                              "el disco o el servidor estén conectados.")
 
     def _remove_selected(self):
         if self._busy():
@@ -712,7 +712,7 @@ class ConvertTab(QWidget):
         url = self.txt_link.text().strip()
         if not download.is_link(url):
             self.txt_link.clear()
-            self.txt_link.setPlaceholderText("El enlace no es válido: debe comenzar con http…")
+            self.txt_link.setPlaceholderText("Enlace no válido. Pega uno que empiece por http…")
             return
         self.txt_link.clear()
         self.link_row.setVisible(False)
@@ -745,8 +745,8 @@ class ConvertTab(QWidget):
         if download.tools_ready(tools_dir()):
             self._correr_herramientas(silencioso=True)
             return
-        self.lbl_tools.setText("Para descargar videos de internet es necesario instalar un "
-                               "componente adicional (aprox. 120 MB, por única vez).")
+        self.lbl_tools.setText("Para descargar videos de internet hay que instalar un "
+                               "componente adicional (unos 120 MB, solo una vez).")
         self.btn_tools.setText("Instalar ahora")
         self.btn_tools.setEnabled(True)
         self.btn_tools.setVisible(True)
@@ -1049,7 +1049,7 @@ class ConvertTab(QWidget):
         self.vista_previa.set_datos(jobs, opts.aspect, self._pixmap_de, self._tamano_de, fondo)
         self.lbl_va_a_crear.setVisible(bool(jobs))
         if not paths:
-            self.lbl_summary.setText("Seleccione en la grilla los elementos que desea convertir."
+            self.lbl_summary.setText("Selecciona en la cuadrícula los elementos que quieres convertir."
                                      if self.list_widget.count() else "")
             self.btn_convert.setText("Crear")
             self.btn_convert.setEnabled(False)
@@ -1058,12 +1058,12 @@ class ConvertTab(QWidget):
         if self._mode == batch.DOBLE and len(paths) % 2:
             notas.append("El último elemento ocupa una pantalla propia.")
         if self._mode == batch.DOBLE:
-            notas.append("Se agrupan de a dos según el orden de la grilla. Para cambiarlo, arrastre los elementos en la grilla.")
+            notas.append("Se agrupan de dos en dos según el orden de la cuadrícula. Para cambiarlo, arrastra los elementos.")
         skipped = n_sel - len(paths)
         if skipped:
-            notas.append("1 no se puede convertir (no está disponible o tuvo un error)."
+            notas.append("1 elemento no se puede convertir: no está disponible o tiene un error."
                          if skipped == 1 else
-                         f"{skipped} no se pueden convertir (no están disponibles o tuvieron un error).")
+                         f"{skipped} elementos no se pueden convertir: no están disponibles o tienen un error.")
         falta_fondo = self._fondo_elegido() and not self._bg_path
         if falta_fondo:
             notas.insert(0, "Falta elegir la imagen de fondo.")
@@ -1113,7 +1113,7 @@ class ConvertTab(QWidget):
     def _ask_output_dir(self, first_path: str) -> str | None:
         # Se propone la carpeta del original: aceptar = el resultado queda al lado.
         start = os.path.dirname(first_path)
-        path = QFileDialog.getExistingDirectory(self, "¿Dónde guardar lo convertido?", start)
+        path = QFileDialog.getExistingDirectory(self, "Carpeta de destino", start)
         return path or None
 
     def _check_overwrite(self, names: list[str], out_dir: str) -> bool:
@@ -1197,7 +1197,7 @@ class ConvertTab(QWidget):
         if result.error:
             state, tip = "error", result.error
         elif result.audio and result.audio.warnings:
-            state, tip = "warning", "Conversión terminada. Revise el audio:\n" + "\n".join(result.audio.warnings)
+            state, tip = "warning", "Conversión terminada. Revisa el audio:\n" + "\n".join(result.audio.warnings)
         else:
             state, tip = "done", f"Terminado: {os.path.basename(result.out_path)}"
             if result.audio and result.audio.before is not None:
@@ -1223,7 +1223,7 @@ class ConvertTab(QWidget):
         if warn:
             parts.append(f"{warn} para revisar")
         if err:
-            parts.append(f"{err} con error (pase el puntero sobre el elemento para ver el motivo)")
+            parts.append(f"{err} con error (deja el puntero sobre el elemento para ver el motivo)")
         prefix = "Cancelado. " if cancelled else ""
         self._show_status(prefix + " · ".join(parts) + ".")
         self.btn_open_out.setVisible(ok > 0)
@@ -1269,7 +1269,7 @@ class ConvertTab(QWidget):
         if not self.list_widget.count() or self._busy():
             return
         if confirmar(self, "Vaciar la lista", "¿Quitar todo de la lista?",
-                     "Las fotos y los videos no se borran: siguen en su carpeta.",
+                     "Las fotos y los videos no se eliminan: siguen en su carpeta.",
                      "Vaciar la lista"):
             self.clear_list()
 

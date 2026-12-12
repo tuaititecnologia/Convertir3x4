@@ -49,7 +49,7 @@ _SECTION_GAP = 22
 _POLL_MS = 3000
 _MUCHAS_REFERENCIAS = 10   # más que esto, se pregunta antes de enviar
 SIN_LATIDO = 60      # segundos: más que esto y el NAS no está catalogando
-_RESPONSABLE = "Comuníquese con el responsable de la aplicación."
+_RESPONSABLE = "Avisa al responsable de la aplicación."
 
 
 def _tono(tono: str) -> str:
@@ -65,8 +65,8 @@ def texto_persona(p: dict) -> str:
     n = p["listas"]
     texto = f"{p['name']} — " + ("1 foto" if n == 1 else f"{n} fotos")
     if p["pendientes"]:
-        texto += " · " + ("1 en proceso en el NAS" if p["pendientes"] == 1 else
-                          f"{p['pendientes']} en proceso en el NAS")
+        texto += " · " + ("1 en proceso en el servidor" if p["pendientes"] == 1 else
+                          f"{p['pendientes']} en proceso en el servidor")
     k = len(p["sin_cara"])
     if k:
         texto += " · " + ("1 sin rostro visible" if k == 1 else f"{k} sin rostro visible")
@@ -99,12 +99,14 @@ def resumen_pasada(resumen: dict | None) -> str:
                   f" {g('missing')} ya no están en su carpeta.")
         texto += " Siguen en el catálogo, con sus etiquetas, por si aparecen en otra."
     if st.get("inexistentes"):
-        texto += (f" La carpeta {_lista(st['inexistentes'])} no existe en el NAS."
+        texto += (f" La carpeta {_lista(st['inexistentes'])} no existe en el servidor."
                   if len(st["inexistentes"]) == 1 else
-                  f" Las carpetas {_lista(st['inexistentes'])} no existen en el NAS.")
+                  f" Las carpetas {_lista(st['inexistentes'])} no existen en el servidor.")
     if st.get("incompletas"):
-        texto += (f" {_lista(st['incompletas'])} no se pudo leer completa; se revisa de "
-                  "nuevo la próxima vez.")
+        texto += (f" No se pudo leer completa la carpeta {_lista(st['incompletas'])}; se "
+                  "vuelve a revisar en la próxima pasada." if len(st["incompletas"]) == 1 else
+                  f" No se pudieron leer completas las carpetas {_lista(st['incompletas'])}; "
+                  "se vuelven a revisar en la próxima pasada.")
     ia = (resumen or {}).get("ia") or {}
     sugeridas = (ia.get("scene_tags") or 0) + (ia.get("people_tags") or 0)
     if sugeridas:
@@ -135,33 +137,33 @@ def texto_estado(est: dict | None, pedidos: list, ahora=None) -> tuple[str, bool
     sin_latido = est.get("segundos_sin_latido")
     fase = est.get("fase")
     if sin_latido is None:
-        return ("El NAS todavía no está preparado para catalogar. " + _RESPONSABLE), False
+        return ("El servidor todavía no está preparado para catalogar. " + _RESPONSABLE), False
     if fase == "detenido":
-        return ("El NAS dejó de catalogar porque tiene una versión anterior de la "
+        return ("El servidor dejó de catalogar porque tiene una versión anterior de la "
                 "aplicación. " + _RESPONSABLE), False
     if sin_latido > SIN_LATIDO:
-        texto = ("El NAS no está catalogando: la última señal fue "
+        texto = ("El servidor no está catalogando: la última señal fue "
                  f"{_cuando(est.get('latido'), ahora)}. " + _RESPONSABLE)
         if pedidos:
-            texto += " Su pedido queda en espera."
+            texto += " Tu pedido queda en espera."
         return texto, False
     hechos, total = est.get("hechos"), est.get("total")
     avance = f": {hechos} de {total}" if total else ""
     if fase == "catalogando":
-        return f"El NAS está revisando las carpetas{avance}.", True
+        return f"El servidor está revisando las carpetas{avance}.", True
     if fase == "preparando_ia":
-        return "El NAS está preparando el análisis con IA.", True
+        return "El servidor está preparando el análisis con IA.", True
     if fase == "analizando":
-        return f"El NAS está analizando con IA{avance}.", True
+        return f"El servidor está analizando con IA{avance}.", True
     if fase == "leyendo_texto":
-        return f"El NAS está leyendo el texto de las fotos{avance}.", True
+        return f"El servidor está leyendo el texto de las fotos{avance}.", True
     if fase == "esperando_copia":
-        return ("El NAS está copiando un disco de la grabadora. Va a catalogar cuando "
+        return ("El servidor está copiando un disco de la grabadora. Va a catalogar cuando "
                 "termine la copia."), False
     if pedidos:
-        return "El NAS va a empezar a catalogar en unos segundos.", True
+        return "El servidor va a empezar a catalogar en unos segundos.", True
     if est.get("ultima_fin") is None:
-        return "El NAS todavía no catalogó las carpetas.", False
+        return "El servidor todavía no catalogó las carpetas.", False
     cuando = _cuando(est.get("ultima_fin"), ahora)
     if est.get("ultima_error"):
         return (f"La última revisión, {cuando}, no pudo terminar. " + _RESPONSABLE), False
@@ -250,12 +252,12 @@ class MotorTab(QWidget):
                                  self._srv.texto)
         layout.addWidget(self.conn_box)
         layout.addWidget(self._text(
-            "El NAS revisa todas las noches las carpetas que figuran abajo y agrega al "
-            "catálogo las fotos y videos nuevos, para encontrarlos luego en Buscar. También "
+            "Todas las noches, el servidor revisa las carpetas elegidas y agrega al catálogo "
+            "las fotos y videos nuevos, para que puedas encontrarlos en Buscar. También "
             "sugiere etiquetas (bautismo, alabanza, placa, flyer…) y reconoce a las personas "
-            "de la lista; las sugerencias se confirman en Buscar. Si necesita antes algo "
-            "recién copiado, use «Catalogar»; con su flecha puede elegir una sola carpeta "
-            "o qué hacer."))
+            "de la lista; las sugerencias se confirman en Buscar. Si necesitas antes algo "
+            "que acabas de copiar, haz clic en «Catalogar». Con su flecha puedes elegir "
+            "una sola carpeta o qué revisar."))
         self.lbl_carpetas = QLabel()
         self.lbl_carpetas.setWordWrap(True)
         self.lbl_carpetas.setTextFormat(Qt.TextFormat.PlainText)
@@ -286,8 +288,8 @@ class MotorTab(QWidget):
         layout.addWidget(self._text(
             "Solo se reconoce a las personas de esta lista (pastores, invitados y otras "
             "personas relevantes). Los demás rostros se ignoran y no se guardan. "
-            "Cargue de 3 a 5 fotos por persona en las que el rostro se vea con claridad. "
-            "También puede elegirlas en Buscar, con «Agregar persona»."))
+            "Agrega de 3 a 5 fotos por persona en las que el rostro se vea con claridad. "
+            "También puedes elegirlas en Buscar, con «Agregar persona…»."))
         layout.addStretch()
 
         # Lista y detalle de la persona elegida: lado a lado si hay ancho; si no,
@@ -329,7 +331,7 @@ class MotorTab(QWidget):
         self.lado_detalle = QWidget()
         ld = QVBoxLayout(self.lado_detalle)
         ld.setContentsMargins(0, 0, 0, 0)
-        self.lbl_sin_persona = QLabel("Elija una persona de la lista para ver si sus fotos "
+        self.lbl_sin_persona = QLabel("Elige una persona de la lista para ver si sus fotos "
                                       "de referencia sirven para reconocerla.")
         self.lbl_sin_persona.setObjectName("muted")
         self.lbl_sin_persona.setWordWrap(True)
@@ -370,10 +372,10 @@ class MotorTab(QWidget):
         self.barra_persona = QProgressBar()
         self.barra_persona.setRange(0, 0)              # sin porcentaje: solo "trabajando"
         self.barra_persona.setTextVisible(False)
-        self.barra_persona.setAccessibleName("Trayendo los datos de la persona")
+        self.barra_persona.setAccessibleName("Cargando los datos de la persona")
         self.barra_persona.setVisible(False)
         pc.addWidget(self.barra_persona)
-        self.lbl_persona_cargando = QLabel("Trayendo los datos de la persona…")
+        self.lbl_persona_cargando = QLabel("Cargando los datos de la persona…")
         self.lbl_persona_cargando.setWordWrap(True)
         self.lbl_persona_cargando.setVisible(False)
         pc.addWidget(self.lbl_persona_cargando)
@@ -460,7 +462,7 @@ class MotorTab(QWidget):
             vaciar(self.lista_fotos)
             self._celdas_foto = {}
             self.lbl_fotos_ayuda.setVisible(False)
-            self.lbl_persona_cargando.setText("Trayendo los datos de la persona…")
+            self.lbl_persona_cargando.setText("Cargando los datos de la persona…")
             self.lbl_persona_cargando.setVisible(True)
             self.barra_persona.setVisible(True)
             self.panel_persona.setVisible(True)
@@ -639,8 +641,8 @@ class MotorTab(QWidget):
         if not confirmar(self, "Quitar foto de referencia",
                          f"¿Quitar la foto {archivo} de {nombre}?",
                          "Deja de usarse para reconocer a la persona. En la próxima pasada el "
-                         "NAS vuelve a revisar los rostros de todo el catálogo. Las etiquetas "
-                         "que ya se sugirieron con esta foto se mantienen: revíselas en Buscar.",
+                         "servidor vuelve a revisar los rostros de todo el catálogo. Las etiquetas "
+                         "que ya se sugirieron con esta foto se mantienen: revísalas en Buscar.",
                          "Quitar la foto", peligro=True):
             return
         self._srv.pedir(lambda repo: repo.quitar_referencia(ref_id),
@@ -749,7 +751,7 @@ class MotorTab(QWidget):
             self._raiz = ""
         # Qué se cataloga lo muestra el árbol (⚙); acá solo se avisa si no hay nada
         self.lbl_carpetas.setText("" if self._alcance else
-                                  "Todavía no hay carpetas para catalogar. Elíjalas en las "
+                                  "Todavía no hay carpetas para catalogar. Elígelas en las "
                                   "opciones avanzadas (⚙, arriba a la derecha).")
         self.lbl_carpetas.setVisible(not self._alcance)
         texto, self._trabajando = texto_estado(est, pedidos)
@@ -793,7 +795,7 @@ class MotorTab(QWidget):
             it.setData(_PERSON_ID_ROLE, p["id"])
             it.setData(_PERSON_NAME_ROLE, p["name"])
             if p["sin_cara"]:
-                it.setToolTip("Sin un rostro visible (no se usan): " + ", ".join(p["sin_cara"]))
+                it.setToolTip("Fotos sin un rostro visible (no se usan): " + ", ".join(p["sin_cara"]))
             self.lst_people.addItem(it)
             if sel and sel[0] == p["id"]:
                 it.setSelected(True)
@@ -846,8 +848,8 @@ class MotorTab(QWidget):
         """Una subcarpeta (relativa; p. ej. un evento recién copiado). Tiene que
         catalogarse; el NAS toma el bloqueo de la carpeta que la contiene."""
         if self._alcance.raiz_de(rel) is None:
-            self._set_status("Esa carpeta no está entre las que se catalogan. Tíldela antes "
-                             "en las opciones avanzadas (⚙).")
+            self._set_status("Esa carpeta no se cataloga. Márcala antes en las opciones "
+                             "avanzadas (⚙).")
             return
         self._pedir(rel, pasos, rehacer)
 
@@ -917,12 +919,12 @@ class MotorTab(QWidget):
         if not paths:
             return
         if self._worker is not None and self._worker.isRunning():
-            self._set_people_status("Espere a que terminen de enviarse las fotos anteriores "
-                                    "y vuelva a intentarlo.")
+            self._set_people_status("Todavía se están enviando las fotos anteriores. Espera "
+                                    "a que terminen y vuelve a intentarlo.")
             return
         if self._srv.estado == "error":
-            self._set_people_status("No hay conexión con el catálogo del NAS. Las fotos no "
-                                    "se enviaron.")
+            self._set_people_status("No se pudieron enviar las fotos: no hay conexión con "
+                                    "el catálogo del servidor. Vuelve a intentarlo más tarde.")
             return
         # La lista se lee de la base (fuera del hilo de la interfaz): puede que
         # esta pestaña todavía no se haya mostrado nunca.
@@ -956,7 +958,7 @@ class MotorTab(QWidget):
         def listo(_pid):
             self._set_people_status(
                 f"{name}: " + ("se envió 1 foto" if n == 1 else f"se enviaron {n} fotos")
-                + " al NAS, que busca el rostro en unos segundos. La persona se reconoce en "
+                + " al servidor, que busca el rostro en unos segundos. La persona se reconoce en "
                   "el catálogo desde la próxima pasada (esta noche, o antes con «Catalogar»).")
             self._refresh_people()
 
@@ -969,9 +971,9 @@ class MotorTab(QWidget):
         dlg.setWindowTitle("Agregar persona")
         dlg.setLabelText(
             ("¿De quién es esta foto?" if n == 1 else f"¿De quién son estas {n} fotos?")
-            + "\nElija una persona de la lista o escriba el nombre de una persona nueva "
+            + "\nElige una persona de la lista o escribe el nombre de una persona nueva "
               "(así aparece como etiqueta).\n\nSe usa el rostro más grande de cada foto: "
-              "elija fotos en las que la persona aparezca sola o en primer plano.")
+              "elige fotos en las que la persona aparezca sola o en primer plano.")
         dlg.setComboBoxItems(nombres)
         dlg.setComboBoxEditable(True)
         dlg.setTextValue("")
@@ -1003,7 +1005,7 @@ class MotorTab(QWidget):
             if subidas:
                 msg = (f"{name}: " + ("se envió 1 foto" if subidas == 1 else
                                       f"se enviaron {subidas} fotos")
-                       + " al NAS, que busca el rostro en unos segundos. La persona se "
+                       + " al servidor, que busca el rostro en unos segundos. La persona se "
                          "reconoce en el catálogo desde la próxima pasada (esta noche, o "
                          "antes con «Catalogar»).")
             if ilegibles:
@@ -1012,7 +1014,7 @@ class MotorTab(QWidget):
             self._set_people_status(msg)
             self._refresh_people()
 
-        self._start(job, done, f"Enviando fotos de {name} al NAS…")
+        self._start(job, done, f"Enviando fotos de {name} al servidor…")
 
     def _delete_person(self):
         sel = self._selected_person()
@@ -1020,7 +1022,7 @@ class MotorTab(QWidget):
             return
         pid, name = sel
         if not confirmar(self, "Quitar persona", f"¿Quitar a {name} de la lista?",
-                         "Deja de reconocerse en fotos nuevas y se borran sus fotos de "
+                         "Deja de reconocerse en fotos nuevas y se eliminan sus fotos de "
                          "referencia. Las etiquetas que ya tiene en fotos se mantienen.",
                          f"Quitar a {name}", peligro=True):
             return

@@ -4,8 +4,6 @@ Ideas y tareas que van surgiendo mientras se prueba la app. Se anotan acá para 
 
 ## Por hacer
 
-- **Redacción de todos los textos de la app** (pedido del 25/11/2026). El usuario los ve feos en muchos lugares; ejemplo: «3 elegidas adentro» en el árbol de carpetas. Buscar una norma o guía reconocida de redacción de interfaces en español (microcopy, guías de estilo publicadas) y revisar todos los textos contra ella, no frase por frase a gusto.
-
 - **Una persona con muchos reconocimientos equivocados** (pregunta del 25/11/2026, sin decidir). Hoy el NAS propone a la persona cuando el rostro se parece al de sus fotos de referencia (coseno ≥ 0,42, igual para todos), como sugerencia violeta sin confirmar; lo que alguien descarta no vuelve. Opciones a conversar: revisar las fotos de referencia (una foto de otra persona arrastra muchos errores; Catalogar ya marca las que no se parecen a las demás); descartar en lote desde Buscar con varios elegidos; un umbral más exigente solo para esa persona; guardar qué tan parecido era cada rostro y mostrar primero los dudosos.
 
 - **Buscar más rápido con datos en la PC** (pregunta del 25/11/2026, sin decidir). Hoy cada búsqueda, y también cada clic en Todo / Fotos / Videos, se le pregunta al NAS (de a 120 resultados); en la PC solo se guardan las miniaturas. Desde afuera de la iglesia, por Netbird, se nota. Opciones: que el filtro de tipo use lo ya traído cuando la búsqueda vino completa; o una copia local de los datos del catálogo (sin miniaturas: unos pocos MB) puesta al día con los avisos del NAS, para buscar y filtrar sin esperar a la red.
@@ -24,6 +22,7 @@ Ideas y tareas que van surgiendo mientras se prueba la app. Se anotan acá para 
 
 ## Hecho
 
+- 12/12/2026 (rama `textos-neutros`): todos los textos de la app revisados contra una norma escrita, `docs/textos.md` (basada en la guía de Microsoft para español neutro): neutros como los de cualquier aplicación, con trato de tú, sin regionalismos («grilla», «tildar», «de a dos», «3 elegidas adentro») y un verbo por concepto. Reemplaza el trato de usted del 15/11/2026.
 - 25/11/2026 (rama `detalle-edita`, sin publicar): en Buscar se quitó la barra de abajo. Lo elegido se edita en el panel de detalles (abierto la primera vez): lugar, eventos, etiquetas, notas y texto de la foto, y ahí están «Enviar a Convertir» y «Agregar persona…». Con varios elegidos se edita solo lo que se puede hacer a todos: agregar a todos; quitar lo que tienen todos (lo de algunos se ve en gris); lugar si es el mismo o ninguno tiene; notas si son las mismas o ninguno tiene. El botón de detalles quedó solo con el ícono, al final de la fila, y el contador de resultados en su línea arriba de la grilla. «Enviar a Convertir» ya no traba la app: las fotos llegan con la miniatura y las medidas que Buscar ya tiene, y el original se lee aparte (antes Convertir leía cada foto entera por la red, una por una, en el hilo de la interfaz).
 - 24/11/2026 (rama `carpetas-del-nas`, sin publicar; ver `docs/carpetas-y-conexion.md`): las carpetas a catalogar se eligen en un árbol que arma el NAS, con casillas que permiten excluir subcarpetas y un filtro por nombre; pantalla «Conexión al catálogo» para editar `catalogo.ini` desde la app (se abre sola en una PC sin configurar). Lleva migración (esquema 10): el catalogador del NAS y las PCs se actualizan juntos.
 
