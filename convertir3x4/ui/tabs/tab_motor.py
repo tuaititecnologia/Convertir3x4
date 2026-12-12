@@ -65,8 +65,8 @@ def texto_persona(p: dict) -> str:
     n = p["listas"]
     texto = f"{p['name']} — " + ("1 foto" if n == 1 else f"{n} fotos")
     if p["pendientes"]:
-        texto += " · " + ("1 en proceso en el NAS" if p["pendientes"] == 1 else
-                          f"{p['pendientes']} en proceso en el NAS")
+        texto += " · " + ("1 en proceso en el servidor" if p["pendientes"] == 1 else
+                          f"{p['pendientes']} en proceso en el servidor")
     k = len(p["sin_cara"])
     if k:
         texto += " · " + ("1 sin rostro visible" if k == 1 else f"{k} sin rostro visible")
@@ -99,9 +99,9 @@ def resumen_pasada(resumen: dict | None) -> str:
                   f" {g('missing')} ya no están en su carpeta.")
         texto += " Siguen en el catálogo, con sus etiquetas, por si aparecen en otra."
     if st.get("inexistentes"):
-        texto += (f" La carpeta {_lista(st['inexistentes'])} no existe en el NAS."
+        texto += (f" La carpeta {_lista(st['inexistentes'])} no existe en el servidor."
                   if len(st["inexistentes"]) == 1 else
-                  f" Las carpetas {_lista(st['inexistentes'])} no existen en el NAS.")
+                  f" Las carpetas {_lista(st['inexistentes'])} no existen en el servidor.")
     if st.get("incompletas"):
         texto += (f" No se pudo leer completa la carpeta {_lista(st['incompletas'])}; se "
                   "vuelve a revisar en la próxima pasada." if len(st["incompletas"]) == 1 else
@@ -137,12 +137,12 @@ def texto_estado(est: dict | None, pedidos: list, ahora=None) -> tuple[str, bool
     sin_latido = est.get("segundos_sin_latido")
     fase = est.get("fase")
     if sin_latido is None:
-        return ("El NAS todavía no está preparado para catalogar. " + _RESPONSABLE), False
+        return ("El servidor todavía no está preparado para catalogar. " + _RESPONSABLE), False
     if fase == "detenido":
-        return ("El NAS dejó de catalogar porque tiene una versión anterior de la "
+        return ("El servidor dejó de catalogar porque tiene una versión anterior de la "
                 "aplicación. " + _RESPONSABLE), False
     if sin_latido > SIN_LATIDO:
-        texto = ("El NAS no está catalogando: la última señal fue "
+        texto = ("El servidor no está catalogando: la última señal fue "
                  f"{_cuando(est.get('latido'), ahora)}. " + _RESPONSABLE)
         if pedidos:
             texto += " Tu pedido queda en espera."
@@ -150,20 +150,20 @@ def texto_estado(est: dict | None, pedidos: list, ahora=None) -> tuple[str, bool
     hechos, total = est.get("hechos"), est.get("total")
     avance = f": {hechos} de {total}" if total else ""
     if fase == "catalogando":
-        return f"El NAS está revisando las carpetas{avance}.", True
+        return f"El servidor está revisando las carpetas{avance}.", True
     if fase == "preparando_ia":
-        return "El NAS está preparando el análisis con IA.", True
+        return "El servidor está preparando el análisis con IA.", True
     if fase == "analizando":
-        return f"El NAS está analizando con IA{avance}.", True
+        return f"El servidor está analizando con IA{avance}.", True
     if fase == "leyendo_texto":
-        return f"El NAS está leyendo el texto de las fotos{avance}.", True
+        return f"El servidor está leyendo el texto de las fotos{avance}.", True
     if fase == "esperando_copia":
-        return ("El NAS está copiando un disco de la grabadora. Va a catalogar cuando "
+        return ("El servidor está copiando un disco de la grabadora. Va a catalogar cuando "
                 "termine la copia."), False
     if pedidos:
-        return "El NAS va a empezar a catalogar en unos segundos.", True
+        return "El servidor va a empezar a catalogar en unos segundos.", True
     if est.get("ultima_fin") is None:
-        return "El NAS todavía no catalogó las carpetas.", False
+        return "El servidor todavía no catalogó las carpetas.", False
     cuando = _cuando(est.get("ultima_fin"), ahora)
     if est.get("ultima_error"):
         return (f"La última revisión, {cuando}, no pudo terminar. " + _RESPONSABLE), False
@@ -252,7 +252,7 @@ class MotorTab(QWidget):
                                  self._srv.texto)
         layout.addWidget(self.conn_box)
         layout.addWidget(self._text(
-            "Todas las noches, el NAS revisa las carpetas elegidas y agrega al catálogo "
+            "Todas las noches, el servidor revisa las carpetas elegidas y agrega al catálogo "
             "las fotos y videos nuevos, para que puedas encontrarlos en Buscar. También "
             "sugiere etiquetas (bautismo, alabanza, placa, flyer…) y reconoce a las personas "
             "de la lista; las sugerencias se confirman en Buscar. Si necesitas antes algo "
@@ -641,7 +641,7 @@ class MotorTab(QWidget):
         if not confirmar(self, "Quitar foto de referencia",
                          f"¿Quitar la foto {archivo} de {nombre}?",
                          "Deja de usarse para reconocer a la persona. En la próxima pasada el "
-                         "NAS vuelve a revisar los rostros de todo el catálogo. Las etiquetas "
+                         "servidor vuelve a revisar los rostros de todo el catálogo. Las etiquetas "
                          "que ya se sugirieron con esta foto se mantienen: revísalas en Buscar.",
                          "Quitar la foto", peligro=True):
             return
@@ -924,7 +924,7 @@ class MotorTab(QWidget):
             return
         if self._srv.estado == "error":
             self._set_people_status("No se pudieron enviar las fotos: no hay conexión con "
-                                    "el catálogo del NAS. Vuelve a intentarlo más tarde.")
+                                    "el catálogo del servidor. Vuelve a intentarlo más tarde.")
             return
         # La lista se lee de la base (fuera del hilo de la interfaz): puede que
         # esta pestaña todavía no se haya mostrado nunca.
@@ -958,7 +958,7 @@ class MotorTab(QWidget):
         def listo(_pid):
             self._set_people_status(
                 f"{name}: " + ("se envió 1 foto" if n == 1 else f"se enviaron {n} fotos")
-                + " al NAS, que busca el rostro en unos segundos. La persona se reconoce en "
+                + " al servidor, que busca el rostro en unos segundos. La persona se reconoce en "
                   "el catálogo desde la próxima pasada (esta noche, o antes con «Catalogar»).")
             self._refresh_people()
 
@@ -1005,7 +1005,7 @@ class MotorTab(QWidget):
             if subidas:
                 msg = (f"{name}: " + ("se envió 1 foto" if subidas == 1 else
                                       f"se enviaron {subidas} fotos")
-                       + " al NAS, que busca el rostro en unos segundos. La persona se "
+                       + " al servidor, que busca el rostro en unos segundos. La persona se "
                          "reconoce en el catálogo desde la próxima pasada (esta noche, o "
                          "antes con «Catalogar»).")
             if ilegibles:
@@ -1014,7 +1014,7 @@ class MotorTab(QWidget):
             self._set_people_status(msg)
             self._refresh_people()
 
-        self._start(job, done, f"Enviando fotos de {name} al NAS…")
+        self._start(job, done, f"Enviando fotos de {name} al servidor…")
 
     def _delete_person(self):
         sel = self._selected_person()

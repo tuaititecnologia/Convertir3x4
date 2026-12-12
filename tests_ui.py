@@ -518,7 +518,7 @@ class TestBuscarConCatalogo:
         assert time.monotonic() - inicio < 0.5          # crear la pestaña no espera a la red
         t.show()
         assert _esperar(app, lambda: t.conn_box.estado == "error", 10)
-        assert "el NAS no responde" in t.conn_box.lbl.text()
+        assert "el servidor no responde" in t.conn_box.lbl.text()
         assert t.conn_box.btn_retry.isVisibleTo(t)
         t.close()
         t.deleteLater()
@@ -827,7 +827,7 @@ class TestCatalogarEnElNas:
         hoy = self.AHORA.replace(hour=2, minute=10)
         assert "no está preparado" in texto_estado(self._est(segundos_sin_latido=None), [])[0]
         t, trabaja = texto_estado(self._est(fase="catalogando", hechos=3, total=10), [])
-        assert t == "El NAS está revisando las carpetas: 3 de 10." and trabaja
+        assert t == "El servidor está revisando las carpetas: 3 de 10." and trabaja
         t, _ = texto_estado(self._est(ultima_fin=hoy, ultima_resumen={
             "catalogado": {"added": 12, "missing": 1}, "ia": {"scene_tags": 3}}), [], self.AHORA)
         assert t.startswith("Última revisión: hoy a las 02:10. 12 nuevos.")
@@ -912,7 +912,7 @@ class TestCatalogarEnElNas:
         tab = tab_motor.MotorTab(srv=srv)
         try:
             tab.recibir_fotos_de_persona(fotos)
-            assert _esperar(app, lambda: "se enviaron 2 fotos al NAS" in tab.lbl_people_status.text())
+            assert _esperar(app, lambda: "se enviaron 2 fotos al servidor" in tab.lbl_people_status.text())
             assert ofrecidos == [(["Juan Carlos Bazán"], 2)]
             assert tab.lbl_people_status.text().startswith("Juan Carlos Bazán:")
             with abrir() as r:
@@ -978,8 +978,8 @@ class TestCatalogarEnElNas:
         tab = tab_motor.MotorTab(srv=srv)
         try:
             tab._pick_and_add_refs(None, "Juan Carlos Bazán")
-            assert _esperar(app, lambda: "se enviaron 2 fotos al NAS" in tab.lbl_people_status.text())
-            assert _esperar(app, lambda: tab.lst_people.count() == 1 and "2 en proceso en el NAS"
+            assert _esperar(app, lambda: "se enviaron 2 fotos al servidor" in tab.lbl_people_status.text())
+            assert _esperar(app, lambda: tab.lst_people.count() == 1 and "2 en proceso en el servidor"
                             in tab.lst_people.item(0).text())
 
             class Caras:                 # el NAS: hay cara solo en la foto azul

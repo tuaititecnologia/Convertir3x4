@@ -504,7 +504,7 @@ class TestConexionPostgres:
         with pytest.raises(catdb.CatalogoNoDisponible) as e:
             catdb.conectar(cfg)
         assert time.monotonic() - t < 3
-        assert "NAS" in str(e.value)
+        assert "servidor" in str(e.value)
 
     def test_servidor_que_no_contesta_respeta_el_tiempo(self):
         # Dirección que no responde (ni rechaza): corta por timeout.

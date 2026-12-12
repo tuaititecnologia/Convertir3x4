@@ -76,7 +76,7 @@ def coincidencias(firmas: dict[int, np.ndarray]) -> dict[int, tuple[int, int]]:
 def juzgar_foto(ref: dict, nombre: str, coincide: tuple[int, int] | None) -> Juicio:
     estado = ref["estado"]
     if estado == "pendiente":
-        return Juicio("activo", "En proceso en el NAS")
+        return Juicio("activo", "En proceso en el servidor")
     if estado == "ilegible":
         return Juicio("error", "No se pudo abrir",
                       ["El archivo no es una imagen válida. No se usa para reconocer."])
@@ -98,7 +98,7 @@ def juzgar_foto(ref: dict, nombre: str, coincide: tuple[int, int] | None) -> Jui
                        "de otra persona."])
     confirmada = otras >= 2          # coincide con la mayoría: el rostro elegido es el suyo
     if ref.get("caras") is None:
-        notas.append("El NAS todavía no revisó esta foto en detalle.")
+        notas.append("El servidor todavía no revisó esta foto en detalle.")
     else:
         if ref["caras"] > 1:
             if confirmada:
@@ -149,14 +149,14 @@ def _juicio_persona(nombre: str, fotos: list[FotoRevisada], n_listas: int) -> tu
     pendientes = cuantas("activo")
     if n_listas == 0:
         if pendientes:
-            return (Juicio("activo", "En proceso en el NAS",
-                           ["El NAS está revisando las fotos. Esto tarda unos segundos."]), "")
+            return (Juicio("activo", "En proceso en el servidor",
+                           ["El servidor está revisando las fotos. Esto tarda unos segundos."]), "")
         return (Juicio("error", f"Todavía no se puede reconocer a {nombre}",
                        ["Ninguna foto tiene un rostro que se pueda usar."]),
                 "Agrega fotos en las que el rostro se vea de frente y con claridad.")
     detalle = [f"Se reconoce a {nombre} con {n_fotos(n_listas)}."]
     if pendientes:
-        detalle.append(f"{n_fotos(pendientes)} todavía en proceso en el NAS.")
+        detalle.append(f"{n_fotos(pendientes)} todavía en proceso en el servidor.")
     errores = [f for f in fotos if f.juicio.tono == "error"]
     otra = [f for f in errores if f.juicio.titulo == "Puede ser de otra persona"]
     if otra:
@@ -182,7 +182,7 @@ def texto_catalogo(rev: Revision) -> str:
     total = rev.confirmadas + rev.sugeridas
     if not total:
         return ("Todavía ninguna foto del catálogo tiene su nombre. Las sugerencias "
-                "aparecen después de la próxima pasada del NAS (todas las noches, o con "
+                "aparecen después de la próxima pasada del servidor (todas las noches, o con "
                 "«Catalogar»).")
     t = ("1 foto o video del catálogo tiene su nombre" if total == 1 else
          f"{total} fotos y videos del catálogo tienen su nombre")

@@ -429,7 +429,7 @@ def test_mientras_conecta_todo_en_gris_y_sin_datos_falsos(tab_discos):
     assert t._estado_conexion == "conectando"
     assert not t.body.isEnabled()
     assert not t.lbl_sin_discos.isVisibleTo(t)       # no se sabe todavía
-    assert "Conectando con el NAS" in t.lbl_conexion.text()
+    assert "Conectando con el servidor" in t.lbl_conexion.text()
 
 
 def test_sin_conexion_se_ve_y_se_puede_reintentar(tab_discos):
@@ -448,7 +448,7 @@ def test_sin_conexion_se_ve_y_se_puede_reintentar(tab_discos):
     ({"fase": "ERROR", "error": "el disco se desconecto (/dev/sdh2 ya no existe)"},
      "se desconectó", "«Copiar…»"),
     ({"fase": "ERROR", "error": "faltan copiar 123 bytes y no hay lugar en /mnt/tank/x"},
-     "no queda espacio", "administrador del NAS"),
+     "no queda espacio", "administrador del servidor"),
     ({"fase": "ERROR", "error": "no se pudo montar /dev/sdb1"}, "No se pudo abrir", "vuelve a conectarlo"),
     ({"fase": "VERIFICACION_FALLIDA", "error": "3 archivos no coinciden con el pool; ver copia.log"},
      "no coinciden", "verificar"),
@@ -458,7 +458,7 @@ def test_sin_conexion_se_ve_y_se_puede_reintentar(tab_discos):
     ({"fase": "DETENIDA", "error": "detenida a mano"}, "detuvo", "continuar"),
     ({"fase": "TERMINADO", "error": "no se formateo: /dev/sdb1 esta montado; desmontarlo primero"},
      "otro programa", "Formatear"),
-    ({"fase": "ERROR", "error": "algo que nadie previó: errno 5"}, "problema en el NAS",
+    ({"fase": "ERROR", "error": "algo que nadie previó: errno 5"}, "problema en el servidor",
      "detalle técnico"),
 ])
 def test_explica_los_errores_en_palabras_del_operador(copia, que, hacer):
@@ -523,7 +523,7 @@ def test_historial_muestra_la_copia_completa_al_elegirla():
     assert "Qué hacer:" in t.lbl_copia_hacer.text()
     assert _pares(t.grid_disco) == [("Modelo", "ADATA SU630")]
     copia = _pares(t.grid_copia)
-    assert copia[0] == ("Carpeta en el NAS", "Reuniones")
+    assert copia[0] == ("Carpeta en el servidor", "Reuniones")
     assert ("Archivos", "0 de 20 copiados") in copia
     assert not any("/dev/" in v or "/mnt/" in v for _, v in copia)
     # una copia sin problemas: su estado, sin «Qué hacer»

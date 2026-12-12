@@ -45,7 +45,7 @@ class ConexionCatalogo(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 20, 22, 18)
         lay.setSpacing(10)
-        ayuda = QLabel("Con estos datos la aplicación encuentra el catálogo del NAS y abre "
+        ayuda = QLabel("Con estos datos la aplicación encuentra el catálogo del servidor y abre "
                        "las fotos y videos desde esta PC.")
         ayuda.setObjectName("muted")
         ayuda.setWordWrap(True)
@@ -147,7 +147,7 @@ class ConexionCatalogo(QDialog):
         self._ajustar()
 
     def _elegir_raiz(self):
-        ruta = QFileDialog.getExistingDirectory(self, "Elegir la carpeta multimedia del NAS",
+        ruta = QFileDialog.getExistingDirectory(self, "Elegir la carpeta multimedia del servidor",
                                                 self.txt_raiz.text())
         if ruta:
             self.txt_raiz.setText(ruta)

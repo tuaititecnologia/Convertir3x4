@@ -40,8 +40,8 @@ def probar(cfg: ConfigCatalogo, existe=os.path.isdir) -> tuple[bool, str]:
             return False, (f"El servidor respondió, pero no tiene la base «{cfg.base}». "
                            "Comprueba el nombre de la base en «Otros datos».")
         return False, (f"No se pudo llegar al servidor {cfg.servidor}. Comprueba que la PC esté "
-                       "en la red de la iglesia o conectada a Netbird, y que el servidor y "
-                       "el puerto estén bien escritos.")
+                       "conectada a la red de la iglesia y que el servidor y el puerto "
+                       "estén bien escritos.")
     try:
         version = version_esquema(conn)
         if version > VERSION_ESQUEMA:
@@ -56,13 +56,13 @@ def probar(cfg: ConfigCatalogo, existe=os.path.isdir) -> tuple[bool, str]:
 
     if not cfg.raiz or not existe(cfg.raiz):
         return False, (f"Se conectó con el catálogo, pero esta PC no encuentra la carpeta "
-                       f"{cfg.raiz or '(vacía)'}. Comprueba que el NAS esté conectado en esta PC "
+                       f"{cfg.raiz or '(vacía)'}. Comprueba que el servidor esté conectado en esta PC "
                        "y que la carpeta esté bien escrita.")
     if carpetas and not any(existe(rutas.a_completa(c, cfg.raiz)) for c in carpetas):
         nombres = ", ".join(carpetas[:4]) + (" …" if len(carpetas) > 4 else "")
         return False, (f"La carpeta {cfg.raiz} existe, pero no tiene ninguna de las carpetas "
                        f"que se catalogan ({nombres}). Comprueba que sea la carpeta multimedia "
-                       "del NAS.")
+                       "del servidor.")
     texto = "Conexión correcta: se conectó con el catálogo y se encontró la carpeta multimedia."
     if 0 < version < VERSION_ESQUEMA:
         texto += (" Al guardar, el catálogo se actualiza a esta versión de la aplicación, y "

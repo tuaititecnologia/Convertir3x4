@@ -39,7 +39,7 @@ LLAVE_CATALOGAR = 0x43415441  # "CATA": junto con hashtext(carpeta), una pasada 
 class CatalogoNoDisponible(Exception):
     """El servidor del catálogo no responde (NAS apagado, sin red, etc.)."""
 
-    MENSAJE = "El catálogo no está disponible: el NAS no responde."
+    MENSAJE = "El catálogo no está disponible: el servidor no responde."
 
     def __init__(self, detalle: str = ""):
         super().__init__(self.MENSAJE)

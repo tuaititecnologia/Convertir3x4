@@ -42,7 +42,7 @@ class ThumbWorker(_Cancellable):
             try:
                 self.ready.emit(p, clips.clip_thumbs(p, self._cache))
             except FileNotFoundError:
-                self.failed.emit(p, "No se encuentra el archivo. Comprueba que el disco o el NAS estén conectados.")
+                self.failed.emit(p, "No se encuentra el archivo. Comprueba que el disco o el servidor estén conectados.")
             except Exception as e:  # noqa: BLE001 — se muestra en la grilla
                 self.failed.emit(p, "No se pudo leer el video. Puede estar dañado o en un "
                                     "formato no compatible.")
@@ -87,7 +87,7 @@ class FotoWorker(_Cancellable):
                 img, tam, mtime = leer_foto(p)
             except OSError:
                 self.failed.emit(p, "No se encuentra el archivo. Comprueba que el disco o "
-                                    "el NAS estén conectados.")
+                                    "el servidor estén conectados.")
                 continue
             if img is None:
                 self.failed.emit(p, f"No se pudo abrir la imagen:\n{p}")

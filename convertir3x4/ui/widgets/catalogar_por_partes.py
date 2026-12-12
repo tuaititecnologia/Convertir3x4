@@ -220,7 +220,7 @@ class CatalogarPorPartes(QDialog):
                 texto = (f"Con todo el archivo tardaría {_duracion(minutos)}. Con una sola "
                          "carpeta, mucho menos, según la cantidad de fotos y videos que contenga.")
             else:
-                texto = (f"Puede tardar {_duracion(minutos)}. Mientras tanto el NAS no atiende "
+                texto = (f"Puede tardar {_duracion(minutos)}. Mientras tanto el servidor no atiende "
                          "otros pedidos de catalogar.") if minutos else ""
             self.lbl_tiempo.setText(texto)
             self.lbl_tiempo.setObjectName("nonstandard_text")

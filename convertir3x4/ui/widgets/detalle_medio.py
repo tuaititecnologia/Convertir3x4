@@ -125,7 +125,7 @@ def aviso_de(m, estado: str | None) -> str:
                 "Esta era su ubicación anterior. Mientras no aparezca, no se puede usar en "
                 "ProPresenter.")
     if estado == "offline":
-        return ("No se encuentra el original: el NAS o el disco no están conectados. "
+        return ("No se encuentra el original: el servidor o el disco no están conectados. "
                 "Mientras tanto, no se puede usar en ProPresenter.")
     return ""
 
@@ -424,7 +424,7 @@ class PanelDetalles(QFrame):
         fila.setSpacing(8)
         self.btn_persona = QPushButton("Agregar persona…")
         icons.set_icon(self.btn_persona, "user-plus", 15, "text_2")
-        self.btn_persona.setToolTip("Usar las fotos seleccionadas para que el NAS reconozca "
+        self.btn_persona.setToolTip("Usar las fotos seleccionadas para que el servidor reconozca "
                                     "a una persona (nueva o de la lista de Catalogar)")
         self.btn_persona.clicked.connect(self.agregar_persona)
         fila.addWidget(self.btn_persona, 1)

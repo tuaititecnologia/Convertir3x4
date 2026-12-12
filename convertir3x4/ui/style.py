@@ -283,7 +283,7 @@ QToolButton#nav_button:hover {{ background-color: {T.hover}; color: {T.text_2}; 
 QToolButton#nav_button:checked {{ background-color: {T.accent_soft}; color: {T.text}; }}
 QToolButton#nav_button:focus {{ border: 1px solid {T.accent_text}; }}
 
-/* ---------- conexión con el NAS (Grabadora) ---------- */
+/* ---------- conexión con el servidor (Grabadora) ---------- */
 QFrame#conn_conectando {{
     background-color: {T.accent_soft}; border: 1px solid {T.accent_line}; border-radius: {T.radius_sm}px;
 }}

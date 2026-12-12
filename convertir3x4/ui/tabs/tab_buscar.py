@@ -353,7 +353,7 @@ class BuscarTab(QWidget):
             self.lbl_count.setText("")
             self.offline_box.setVisible(False)
             self.grid.set_empty_text("Mientras tanto, los archivos se pueden abrir desde la "
-                                     "carpeta del NAS en el Explorador.")
+                                     "carpeta del servidor en el Explorador.")
             self._actualizar_seleccion()
         self.detalles.set_editable(estado == "ok")
 
@@ -755,7 +755,7 @@ class BuscarTab(QWidget):
                                      "Elige «Todo» para ver el resto.")
         else:
             self.grid.set_empty_text("El catálogo está vacío.\n"
-                                     "Agrega las carpetas del NAS en Catalogar.")
+                                     "Agrega las carpetas del servidor en Catalogar.")
         self._on_selection_changed()
 
     def _open_item(self, item):
@@ -765,7 +765,7 @@ class BuscarTab(QWidget):
             QMessageBox.information(
                 self, "No se puede abrir",
                 f"No se encuentra {os.path.basename(path)}.\n"
-                "Comprueba que el NAS o el disco donde está guardado estén conectados.")
+                "Comprueba que el servidor o el disco donde está guardado estén conectados.")
 
     def _show_offline(self, missing: list[str], roots_ok: dict[str, bool]):
         if not missing:
@@ -823,7 +823,7 @@ class BuscarTab(QWidget):
             self._avisar(
                 ("1 elemento no está disponible y no se envió" if faltan == 1 else
                  f"{faltan} elementos no están disponibles y no se enviaron")
-                + ". Comprueba que el disco o el NAS estén conectados.")
+                + ". Comprueba que el disco o el servidor estén conectados.")
         if paths:
             self.enviarAConvertir.emit(paths, self._conocidos(paths))
 

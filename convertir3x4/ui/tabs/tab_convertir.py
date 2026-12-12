@@ -97,7 +97,7 @@ class ConvertTab(QWidget):
         bar.setSpacing(6)
         self.btn_load = QPushButton("Agregar")
         icons.set_icon(self.btn_load, "plus", 16, "text")
-        self.btn_load.setToolTip("Agregar fotos o videos de la PC o del NAS")
+        self.btn_load.setToolTip("Agregar fotos o videos de la PC o del servidor")
         bar.addWidget(self.btn_load)
         self.btn_link = QPushButton("Pegar enlace")
         icons.set_icon(self.btn_link, "link", 15, "text")
@@ -541,7 +541,7 @@ class ConvertTab(QWidget):
                     continue
                 item.setData(MTIME_ROLE, 0)
                 item.setData(STATE_ROLE, "missing")
-                item.setToolTip(f"No se encuentra el archivo:\n{path}\nComprueba que el disco o el NAS estén conectados.")
+                item.setToolTip(f"No se encuentra el archivo:\n{path}\nComprueba que el disco o el servidor estén conectados.")
             else:
                 item.setData(MTIME_ROLE, os.path.getmtime(path))
                 item.setToolTip(path)
@@ -678,7 +678,7 @@ class ConvertTab(QWidget):
             return
         if not open_file(path):
             self._show_status(f"No se encuentra {os.path.basename(path)}. Comprueba que "
-                              "el disco o el NAS estén conectados.")
+                              "el disco o el servidor estén conectados.")
 
     def _remove_selected(self):
         if self._busy():

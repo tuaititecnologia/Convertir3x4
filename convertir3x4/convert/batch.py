@@ -190,7 +190,7 @@ def _friendly(e: Exception) -> str:
         return ("No se pudo convertir el video. Puede estar dañado o en un formato "
                 "no compatible.")
     if isinstance(e, FileNotFoundError):
-        return "No se encuentra el archivo. Comprueba que el disco o el NAS estén conectados."
+        return "No se encuentra el archivo. Comprueba que el disco o el servidor estén conectados."
     if isinstance(e, PermissionError):
         return "No se puede guardar en esa carpeta por falta de permisos. Elige otra."
     return ("No se pudo convertir este archivo. Vuelve a intentarlo y, si el problema "

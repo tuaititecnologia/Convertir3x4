@@ -782,7 +782,7 @@ class TestDeBuscarAConvertir:
         boton.click()
         assert recibidos == [[media["photo"], media["video"]]]
         assert t.lbl_aviso.text() == ("1 elemento no está disponible y no se envió. Comprueba "
-                                      "que el disco o el NAS estén conectados.")
+                                      "que el disco o el servidor estén conectados.")
         t.close()
         t.deleteLater()
 

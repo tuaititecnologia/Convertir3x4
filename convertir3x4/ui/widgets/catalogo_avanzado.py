@@ -49,8 +49,8 @@ class CatalogoAvanzado(QDialog):
         t.setObjectName("section_title")
         lay.addWidget(t)
         ayuda = QLabel(
-            "El NAS revisa estas carpetas todas las noches y cada vez que alguien hace clic "
-            "en «Catalogar». Se eligen en un árbol con las carpetas del NAS.")
+            "El servidor revisa estas carpetas todas las noches y cada vez que alguien hace clic "
+            "en «Catalogar». Se eligen en un árbol con las carpetas del servidor.")
         ayuda.setObjectName("muted")
         ayuda.setWordWrap(True)
         lay.addWidget(ayuda)
@@ -72,7 +72,7 @@ class CatalogoAvanzado(QDialog):
         t.setObjectName("section_title")
         lay.addWidget(t)
         ayuda = QLabel("El servidor del catálogo, su clave y dónde está la carpeta multimedia "
-                       "del NAS en esta PC.")
+                       "del servidor en esta PC.")
         ayuda.setObjectName("muted")
         ayuda.setWordWrap(True)
         lay.addWidget(ayuda)
@@ -90,7 +90,7 @@ class CatalogoAvanzado(QDialog):
         lay.addWidget(t)
         ayuda = QLabel(
             "Muestra las fotos y videos que siguen en el catálogo pero cuyo archivo ya no "
-            "está en su carpeta del NAS (porque se movió o se eliminó), y permite quitarlos. "
+            "está en su carpeta del servidor (porque se movió o se eliminó), y permite quitarlos. "
             "Si un archivo solo cambió de carpeta, al catalogar se reconoce y conserva sus "
             "etiquetas: conviene catalogar antes de limpiar.")
         ayuda.setObjectName("muted")
@@ -133,7 +133,7 @@ class CatalogoAvanzado(QDialog):
         def ok(alcance):
             # Qué se cataloga lo muestra el árbol; acá solo se avisa si no hay nada
             texto = "" if alcance else ("Todavía no se cataloga ninguna carpeta. Elige las "
-                                        "carpetas del NAS que quieres encontrar en Buscar.")
+                                        "carpetas del servidor que quieres encontrar en Buscar.")
             self.lbl_carpetas.setText(texto)
             self.lbl_carpetas.setVisible(bool(texto))
             crecer(self)

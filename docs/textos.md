@@ -58,6 +58,8 @@ cubre lo decide el glosario de abajo.
 | Etiqueta, lugar, evento, persona | tag | |
 | Volver a intentarlo | reintentar (en frases) | el botón sí puede decir «Reintentar» |
 | Grabadora | HyperDeck, discos | el grabador de video y su pestaña |
+| Servidor | NAS, TrueNAS | el equipo de la iglesia donde están los archivos y el catálogo (decisión del 12/12/2026) |
+| Restablecer | volver a lo estándar | dejar las opciones como vienen |
 
 ## Ejemplos
 

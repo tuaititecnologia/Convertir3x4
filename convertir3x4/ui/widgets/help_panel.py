@@ -80,12 +80,12 @@ HELP = [
                                  "descartarla: no se volverá a sugerir."),
     ]),
     ("Catalogar", [
-        ("Agregar al catálogo", "El NAS revisa las carpetas todas las noches. Para no "
+        ("Agregar al catálogo", "El servidor revisa las carpetas todas las noches. Para no "
                                 "esperar, haz clic en «Catalogar»: solo se agrega "
                                 "lo que todavía no estaba. Con la flecha ▾ puedes elegir "
                                 "una sola carpeta o qué hacer (por ejemplo, solo "
                                 "buscar a las personas)."),
-        ("Análisis con IA", "Al catalogar, el NAS sugiere etiquetas y reconoce a las "
+        ("Análisis con IA", "Al catalogar, el servidor sugiere etiquetas y reconoce a las "
                             "personas de la lista. Todo queda como sugerencia hasta que se "
                             "confirma en Buscar. También lee el texto que aparece en las "
                             "fotos, para poder buscarlo."),
@@ -95,7 +95,7 @@ HELP = [
                      "persona»."),
     ]),
     ("Convertir", [
-        ("Agregar", "Agrega fotos o videos de la PC o del NAS, o pega el enlace de un "
+        ("Agregar", "Agrega fotos o videos de la PC o del servidor, o pega el enlace de un "
                     "video de YouTube o Facebook para descargarlo."),
         ("Convertir", "Selecciona los elementos en la cuadrícula y elige cuántos van en "
                       "cada pantalla: uno o dos. En «Resultado» se ve cada pantalla que se "
@@ -115,26 +115,26 @@ HELP = [
         ("Vista previa de videos", "Deja el puntero sobre un video para ver su contenido. "
                                    "Con doble clic se abre en el reproductor de la PC."),
         ("Errores", "Deja el puntero sobre el elemento marcado para ver qué pasó. «No "
-                    "disponible» suele indicar que el NAS o un disco está desconectado."),
+                    "disponible» suele indicar que el servidor o un disco está desconectado."),
         ("Opciones avanzadas", "El botón ⚙ tiene opciones que casi nunca hace falta "
                                "cambiar. Los cambios se pierden al cerrar la aplicación."),
     ]),
     ("Grabadora", [
-        ("Función", "Guarda en el NAS lo grabado con la grabadora y deja el disco vacío "
+        ("Función", "Guarda en el servidor lo grabado con la grabadora y deja el disco vacío "
                     "para la próxima grabación."),
-        ("Reconocimiento del disco", "El NAS reconoce automáticamente los discos que "
+        ("Reconocimiento del disco", "El servidor reconoce automáticamente los discos que "
                                      "solo tienen grabaciones de la grabadora. Si un disco "
                                      "tiene otros archivos, aparece como «Otro disco» y no "
                                      "se copia automáticamente."),
-        ("Copiar el disco", "Conecta el disco de la grabadora al NAS. Cuando aparezca en la "
+        ("Copiar el disco", "Conecta el disco de la grabadora al servidor. Cuando aparezca en la "
                             "lista, haz clic en «Copiar…» y elige la carpeta."),
         ("Seguridad", "La copia nunca modifica el disco ni reemplaza archivos que ya "
-                      "estén en el NAS."),
+                      "estén en el servidor."),
         ("Formatear", "Borra todo el contenido del disco para que la grabadora pueda "
                       "volver a usarlo. Solo está disponible cuando la copia está completa y "
                       "verificada."),
         ("Copia automática", "Si está activada, los discos de la grabadora se copian, se "
-                             "verifican y se vacían en cuanto se conectan al NAS."),
+                             "verifican y se vacían en cuanto se conectan al servidor."),
     ]),
 ]
 SHORTCUTS = [(f"{_MOD}+1 a 4", "Cambiar de módulo"), ("F1", "Abrir o cerrar la ayuda"),

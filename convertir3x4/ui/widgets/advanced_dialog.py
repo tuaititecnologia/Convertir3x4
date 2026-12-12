@@ -142,7 +142,7 @@ class AdvancedDialog(QDialog):
         lay.addSpacing(14)
 
         buttons = QDialogButtonBox()
-        self.btn_reset = buttons.addButton("Volver a lo estándar", QDialogButtonBox.ButtonRole.ResetRole)
+        self.btn_reset = buttons.addButton("Restablecer", QDialogButtonBox.ButtonRole.ResetRole)
         ok = buttons.addButton("Aceptar", QDialogButtonBox.ButtonRole.AcceptRole)
         ok.setObjectName("btn_primary")
         ok.setDefault(True)
@@ -205,7 +205,7 @@ class AdvancedDialog(QDialog):
                         ok=lambda _id: self._leer_pantallas(elegir=nombre),
                         error=lambda e: self._aviso(
                             f"Ya hay una pantalla «{nombre}». Elige otro nombre." if "ya hay" in str(e) else
-                            "No se pudo guardar la pantalla porque no hay conexión con el NAS."))
+                            "No se pudo guardar la pantalla porque no hay conexión con el servidor."))
 
     def _administrar(self):
         d = AdministrarPantallas(self._srv, self)

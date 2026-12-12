@@ -94,7 +94,7 @@ class _ArbolBase(QDialog):
         self.tree = QTreeWidget()
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["Carpeta", "En el catálogo"])
-        self.tree.setAccessibleName("Carpetas del NAS")
+        self.tree.setAccessibleName("Carpetas del servidor")
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
@@ -102,12 +102,12 @@ class _ArbolBase(QDialog):
         lay.addWidget(self.tree, 1)
 
         fila = QHBoxLayout()
-        self.lbl_lectura = QLabel("Pidiendo las carpetas al NAS…")
+        self.lbl_lectura = QLabel("Pidiendo las carpetas al servidor…")
         self.lbl_lectura.setObjectName("muted")
         self.lbl_lectura.setWordWrap(True)
         fila.addWidget(self.lbl_lectura, 1)
         self.btn_actualizar = QPushButton("Actualizar")
-        self.btn_actualizar.setToolTip("Volver a pedir al NAS la lista de carpetas")
+        self.btn_actualizar.setToolTip("Volver a pedir al servidor la lista de carpetas")
         self.btn_actualizar.clicked.connect(self.actualizar)
         fila.addWidget(self.btn_actualizar)
         lay.addLayout(fila)
@@ -210,14 +210,14 @@ class _ArbolBase(QDialog):
             return
         cuando = _cuando(self._leidas)
         if not self._leidas:
-            texto = ("El NAS todavía no leyó las carpetas. Se muestran solo las que ya "
+            texto = ("El servidor todavía no leyó las carpetas. Se muestran solo las que ya "
                      "estaban elegidas.")
         elif no_respondio:
-            texto = f"El NAS no respondió. Se muestran las carpetas leídas {cuando}."
+            texto = f"El servidor no respondió. Se muestran las carpetas leídas {cuando}."
         elif self._esperando:
-            texto = f"Pidiendo las carpetas al NAS… (se muestran las leídas {cuando})"
+            texto = f"Pidiendo las carpetas al servidor… (se muestran las leídas {cuando})"
         else:
-            texto = f"Carpetas del NAS leídas {cuando}."
+            texto = f"Carpetas del servidor leídas {cuando}."
         self.lbl_lectura.setText(texto)
 
     # ------------------------------------------------------------- dibujo
@@ -243,7 +243,7 @@ class _ArbolBase(QDialog):
     def _texto_info(self, carpeta: str, contrarias: dict[str, int]) -> str:
         partes = []
         if carpeta and carpeta not in self._arbol.en_nas:
-            partes.append("No está en el NAS")
+            partes.append("No está en el servidor")
         cant = _cantidad(*self._arbol.totales(carpeta))
         if cant:
             partes.append(cant)
@@ -306,7 +306,7 @@ class ElegirCarpetas(_ArbolBase):
     def __init__(self, parent=None, srv=None):
         super().__init__(
             parent, srv, "Carpetas que se catalogan",
-            "Marca las carpetas del NAS que quieres encontrar en Buscar. Al marcar o desmarcar "
+            "Marca las carpetas del servidor que quieres encontrar en Buscar. Al marcar o desmarcar "
             "una carpeta también cambian todas sus subcarpetas; después puedes cambiarlas una "
             "por una. Una carpeta nueva toma la marca de la carpeta que la contiene.")
         self._originales: dict[str, bool] | None = None
@@ -432,7 +432,7 @@ class ElegirCarpetas(_ArbolBase):
             detalle += f"\n  … y {len(salen) - 8} carpetas más"
         msg.setInformativeText(
             f"{detalle}\n\nSi los quitas, se pierden sus etiquetas. Si los dejas, siguen en "
-            "Buscar y se aprovechan si vuelves a marcar la carpeta. Los archivos del NAS no "
+            "Buscar y se aprovechan si vuelves a marcar la carpeta. Los archivos del servidor no "
             "se modifican.")
         dejar = msg.addButton("Dejarlos", QMessageBox.ButtonRole.AcceptRole)
         eliminar = msg.addButton("Quitarlos del catálogo", QMessageBox.ButtonRole.DestructiveRole)
