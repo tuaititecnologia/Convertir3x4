@@ -237,12 +237,12 @@ class TestRevisionDeReferencias:
         assert [f.juicio.tono for f in rev.fotos] == ["ok", "ok", "error"]
         assert "otra persona" in rev.fotos[2].juicio.detalle[0]
         assert rev.fotos[2].coincide == (0, 2)
-        assert rev.juicio.tono == "error" and "quite la foto" in rev.hacer
+        assert rev.juicio.tono == "error" and "quita la foto" in rev.hacer
 
     def test_con_dos_que_no_se_parecen_no_se_sabe_cual(self):
         rev = self._rev([_ref(1, firma=_dir(1, 0)), _ref(2, firma=_dir(0, 1))])
         assert all(f.juicio.tono == "error" for f in rev.fotos)
-        assert "Agregue más fotos" in rev.fotos[0].juicio.detalle[0]
+        assert "Agrega más fotos" in rev.fotos[0].juicio.detalle[0]
 
     def test_dos_de_la_misma_persona_equivocada(self):
         """Del mismo evento, con otro más cerca de la cámara: las dos se parecen
@@ -264,7 +264,7 @@ class TestRevisionDeReferencias:
         # con una sola foto no hay con qué comparar: hay que mirarla
         rev = self._rev([_ref(1, firma=_dir(1), caras=2)])
         assert rev.fotos[0].juicio.tono == "aviso"
-        assert "Verifique" in rev.fotos[0].juicio.detalle[0]
+        assert "Comprueba" in rev.fotos[0].juicio.detalle[0]
 
     def test_chica_o_borrosa_avisan(self):
         refs = [_ref(1, firma=_dir(1, .2)), _ref(2, firma=_dir(1, .3), caja=(0, 0, 50, 70)),
@@ -273,7 +273,7 @@ class TestRevisionDeReferencias:
         assert [f.juicio.tono for f in rev.fotos] == ["ok", "aviso", "aviso"]
         assert "pequeño" in rev.fotos[1].juicio.detalle[0]
         assert "claridad" in rev.fotos[2].juicio.detalle[0]
-        assert rev.juicio.tono == "aviso" and rev.juicio.titulo == "Revise 2 fotos"
+        assert rev.juicio.tono == "aviso" and rev.juicio.titulo == "Revisar 2 fotos"
 
     def test_sin_revisar_por_el_nas_no_es_un_problema(self):
         refs = [_ref(i, firma=_dir(1, i / 10), caras=None, caja=None, confianza=None)

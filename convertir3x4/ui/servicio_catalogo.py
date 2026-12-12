@@ -31,8 +31,8 @@ def texto_para(e: BaseException) -> str:
     """Lo que ve el operador cuando algo del catálogo falla."""
     if isinstance(e, _ERRORES_DE_CONEXION):
         return e.MENSAJE
-    return ("No se pudo completar la operación. Intente nuevamente; si el problema "
-            "persiste, comuníquese con el responsable de la aplicación.")
+    return ("No se pudo completar la operación. Vuelve a intentarlo y, si el problema "
+            "continúa, avisa al responsable de la aplicación.")
 
 
 class _Trabajador(QObject):

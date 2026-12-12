@@ -54,8 +54,8 @@ _MINI_LISTA = 48
 _ESPERA_GUARDAR_MS = 1200
 _ATAJO = QKeySequence("Ctrl+I").toString(QKeySequence.SequenceFormat.NativeText)        # se guarda al dejar de escribir este tiempo
 
-_NOTAS_UNO = "Escriba aquí lo que convenga recordar: quién aparece, para qué se usó…"
-_NOTAS_VARIOS = "Escriba aquí las notas de todos los elegidos."
+_NOTAS_UNO = "Escribe aquí lo que convenga recordar: quién aparece, para qué se usó…"
+_NOTAS_VARIOS = "Escribe aquí las notas de todos los elementos seleccionados."
 
 _CALIDAD = {"low_res": "Baja resolución: puede verse borrosa en la pantalla.",
             "corrupt": "El archivo parece dañado.",
@@ -121,12 +121,12 @@ def datos_de(m) -> list[tuple[str, str]]:
 def aviso_de(m, estado: str | None) -> str:
     """El aviso de arriba si el original no se puede usar ('' si se puede)."""
     if estado == "missing" or m.missing:
-        return ("El archivo ya no está en su carpeta: puede haberse movido o borrado. "
-                "Esta era su ubicación anterior. Mientras no aparezca, no puede usarse en "
+        return ("El archivo ya no está en su carpeta: puede que se haya movido o eliminado. "
+                "Esta era su ubicación anterior. Mientras no aparezca, no se puede usar en "
                 "ProPresenter.")
     if estado == "offline":
         return ("No se encuentra el original: el NAS o el disco no están conectados. "
-                "Mientras tanto, no puede usarse en ProPresenter.")
+                "Mientras tanto, no se puede usar en ProPresenter.")
     return ""
 
 
@@ -305,8 +305,8 @@ class PanelDetalles(QFrame):
         self._lay.setContentsMargins(16, 4, 16, 16)
         self._lay.setSpacing(14)
 
-        self.lbl_vacio = QLabel("Elija una foto o un video para ver sus detalles y "
-                                "ponerle lugar, eventos, etiquetas o notas.")
+        self.lbl_vacio = QLabel("Selecciona una foto o un video para ver sus detalles y "
+                                "agregarle lugar, eventos, etiquetas o notas.")
         self.lbl_vacio.setObjectName("muted")
         self.lbl_vacio.setWordWrap(True)
         self.lbl_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -365,7 +365,7 @@ class PanelDetalles(QFrame):
         self._lay.addWidget(self.sec_eventos)
         self.sec_etiquetas = _Seccion("Etiquetas")
         self.ed_etiquetas = EditorDeEtiquetas(
-            "Agregar etiqueta…", "Escriba la etiqueta y presione Enter. Si no existe, se crea.",
+            "Agregar etiqueta…", "Escribe la etiqueta y presiona Enter. Si no existe, se crea.",
             "Agregar una etiqueta", [("Convertir en lugar", "lugar"),
                                      ("Convertir en evento", "evento")])
         self.ed_etiquetas.poner.connect(lambda n: self.editar.emit("apply_tag", n))
@@ -378,9 +378,9 @@ class PanelDetalles(QFrame):
 
         self.sec_texto = _Seccion("Texto en la foto")
         self.txt_texto = self._editor(
-            "No se encontró texto en esta foto. Si tiene, puede escribirlo aquí.",
-            "El texto que aparece en la foto. Puede corregirlo: lo que usted escriba "
-            "se usa en la búsqueda y ya no se vuelve a leer de la foto.")
+            "No se encontró texto en esta foto. Si tiene, puedes escribirlo aquí.",
+            "El texto que aparece en la foto. Puedes corregirlo: lo que escribas se "
+            "usa en la búsqueda y ya no se vuelve a leer de la foto.")
         self.lbl_texto = _etiqueta("muted", seleccionable=False)
         self.sec_texto.cuerpo.addWidget(self.txt_texto)
         self.sec_texto.cuerpo.addWidget(self.lbl_texto)
@@ -389,8 +389,9 @@ class PanelDetalles(QFrame):
         self.txt_notas = self._editor(_NOTAS_UNO, "")
         self.lbl_notas = _etiqueta("muted", seleccionable=False)
         self.lbl_notas_distintas = _etiqueta("muted", seleccionable=False)
-        self.lbl_notas_distintas.setText("Los elegidos tienen notas distintas. Para "
-                                         "cambiarlas, elíjalos de a uno.")
+        self.lbl_notas_distintas.setText("Los elementos seleccionados tienen notas "
+                                         "distintas. Para cambiarlas, selecciónalos de "
+                                         "uno en uno.")
         self.sec_notas.cuerpo.addWidget(self.txt_notas)
         self.sec_notas.cuerpo.addWidget(self.lbl_notas)
         self.sec_notas.cuerpo.addWidget(self.lbl_notas_distintas)
@@ -403,7 +404,7 @@ class PanelDetalles(QFrame):
         self.lbl_ruta = _etiqueta("muted")
         self.sec_ubicacion.cuerpo.addWidget(self.lbl_ruta)
         self._lay.addWidget(self.sec_ubicacion)
-        self.sec_lista = _Seccion("Elegidos")
+        self.sec_lista = _Seccion("Seleccionados")
         self._lay.addWidget(self.sec_lista)
         self._lay.addStretch(1)
 
@@ -416,19 +417,19 @@ class PanelDetalles(QFrame):
         self.btn_convertir = QPushButton("Enviar a Convertir")
         self.btn_convertir.setObjectName("btn_primary")
         icons.set_icon(self.btn_convertir, "wand-sparkles", 15, "on_image")
-        self.btn_convertir.setToolTip("Agrega lo elegido a la grilla de Convertir (Ctrl+Enter)")
+        self.btn_convertir.setToolTip("Agregar la selección a la cuadrícula de Convertir (Ctrl+Enter)")
         self.btn_convertir.clicked.connect(self.enviar_a_convertir)
         pl.addWidget(self.btn_convertir)
         fila = QHBoxLayout()
         fila.setSpacing(8)
         self.btn_persona = QPushButton("Agregar persona…")
         icons.set_icon(self.btn_persona, "user-plus", 15, "text_2")
-        self.btn_persona.setToolTip("Usa las fotos elegidas para que el NAS reconozca a "
-                                    "una persona (nueva o de la lista de Catalogar)")
+        self.btn_persona.setToolTip("Usar las fotos seleccionadas para que el NAS reconozca "
+                                    "a una persona (nueva o de la lista de Catalogar)")
         self.btn_persona.clicked.connect(self.agregar_persona)
         fila.addWidget(self.btn_persona, 1)
         self.btn_abrir = QPushButton("Abrir")
-        self.btn_abrir.setToolTip("Abre el original en el visor de imágenes o el reproductor")
+        self.btn_abrir.setToolTip("Abrir el original en el visor de imágenes o en el reproductor")
         self.btn_abrir.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_abrir.clicked.connect(self._abrir)
         fila.addWidget(self.btn_abrir)
@@ -500,9 +501,11 @@ class PanelDetalles(QFrame):
         self.lbl_carpeta.setVisible(bool(sub))
         faltan = no_disponibles(medios, self._estados)
         self.aviso.setText("" if not faltan else (
-            "1 de los elegidos no está disponible: no puede usarse en ProPresenter."
+            "1 de los elementos seleccionados no está disponible: no se puede usar "
+            "en ProPresenter."
             if faltan == 1 else
-            f"{faltan} de los elegidos no están disponibles: no pueden usarse en ProPresenter."))
+            f"{faltan} de los elementos seleccionados no están disponibles: no se "
+            "pueden usar en ProPresenter."))
         self.aviso.setVisible(bool(faltan))
         self._llenar_datos(resumen_de(medios, self._estados))
         self.sec_texto.setVisible(False)
@@ -537,13 +540,14 @@ class PanelDetalles(QFrame):
         n = len(medios)
         self.ed_lugar.mostrar(
             lugares, n, activo, agregar=lugar_ok, ancho=ancho,
-            nota="" if lugar_ok else "Los elegidos tienen lugares distintos. Para cambiarlo, "
-                                     "elija solo los que tienen el mismo lugar o ninguno.")
+            nota="" if lugar_ok else "Los elementos seleccionados tienen lugares "
+                                     "distintos. Para cambiarlo, selecciona solo los que "
+                                     "tienen el mismo lugar o ninguno.")
         self.ed_eventos.mostrar(edicion_eventos(medios), n, activo, ancho=ancho)
         etiquetas = edicion_etiquetas(medios)
         self.ed_etiquetas.mostrar(
             etiquetas, n, activo, ancho=ancho,
-            nota="Las punteadas son sugerencias de la IA sin confirmar."
+            nota="Las etiquetas punteadas son sugerencias de la IA sin confirmar."
             if any(e[1] == "ia" for e in etiquetas) else "")
         for sec in (self.sec_lugar, self.sec_eventos, self.sec_etiquetas, self.sec_notas):
             sec.setVisible(True)
@@ -561,8 +565,9 @@ class PanelDetalles(QFrame):
         self.lbl_notas_distintas.setVisible(not se_puede)
         self.txt_notas.setPlaceholderText(_NOTAS_UNO if uno else _NOTAS_VARIOS)
         self.txt_notas.setToolTip(
-            "Notas sobre este elemento. Se guardan solas y se encuentran con la búsqueda."
-            if uno else "Lo que escriba aquí queda en las notas de todos los elegidos.")
+            "Notas sobre este elemento. Se guardan solas y se pueden buscar."
+            if uno else "Lo que escribas aquí queda en las notas de todos los elementos "
+                        "seleccionados.")
         if not se_puede:
             self.lbl_notas.setVisible(False)
             return
@@ -708,7 +713,7 @@ class PanelDetalles(QFrame):
     def _escalar(self):
         if self._fuente is None:
             self.imagen.setPixmap(QPixmap())
-            self.imagen.setText("Sin vista previa")
+            self.imagen.setText("Vista previa no disponible")
             return
         dpr = self.devicePixelRatioF() or 1.0
         caja = QSize(self._ancho_util() - 2, _ALTO_IMAGEN - 2)      # dentro del borde
@@ -835,8 +840,8 @@ class EditorDeEtiquetas(QWidget):
             c = QLabel(f"{nombre} (en {cuantos} de {total})")
             c.setObjectName("detalle_chip_parcial")
             c.setEnabled(False)
-            c.setToolTip(f"La tienen {cuantos} de los {total} elegidos. Para cambiarla, "
-                         "elija solo los que la tienen.")
+            c.setToolTip(f"La tienen {cuantos} de los {total} elementos seleccionados. Para "
+                         "cambiarla, selecciona solo los que la tienen.")
             return c
         if not activo:
             c = QLabel(nombre)
@@ -851,13 +856,13 @@ class EditorDeEtiquetas(QWidget):
             ok.setObjectName("tag_chip_ia")
             ok.setFixedHeight(_ALTO_CHIP)
             ok.setCursor(Qt.CursorShape.PointingHandCursor)
-            ok.setToolTip("Sugerida por la IA: haga clic para confirmarla")
+            ok.setToolTip("Sugerida por la IA: haz clic para confirmarla")
             ok.clicked.connect(lambda _=False, n=nombre: self.confirmar.emit(n))
             x = QPushButton("✕")
             x.setObjectName("tag_chip_ia_x")
             x.setFixedHeight(_ALTO_CHIP)
             x.setCursor(Qt.CursorShape.PointingHandCursor)
-            x.setToolTip("No corresponde: descartarla (la IA no volverá a sugerirla)")
+            x.setToolTip("Descartar: no corresponde (la IA no volverá a sugerirla)")
             x.clicked.connect(lambda _=False, n=nombre: self.quitar.emit(n))
             fila.addWidget(ok)
             fila.addWidget(x)
@@ -895,7 +900,7 @@ class _Fila(QFrame):
         super().__init__()
         self.setObjectName("detalle_fila")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Mostrarlo en la grilla")
+        self.setToolTip("Mostrar en la cuadrícula")
         self._id, self._ir_a = m.id, ir_a
         lay = QHBoxLayout(self)
         lay.setContentsMargins(6, 4, 6, 4)

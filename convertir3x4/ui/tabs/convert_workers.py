@@ -42,10 +42,10 @@ class ThumbWorker(_Cancellable):
             try:
                 self.ready.emit(p, clips.clip_thumbs(p, self._cache))
             except FileNotFoundError:
-                self.failed.emit(p, "No se encontró el archivo. Verifique que el disco o el NAS estén conectados.")
+                self.failed.emit(p, "No se encuentra el archivo. Comprueba que el disco o el NAS estén conectados.")
             except Exception as e:  # noqa: BLE001 — se muestra en la grilla
-                self.failed.emit(p, "No se pudo leer el video: puede estar dañado o en un "
-                                    "formato que no se puede abrir.")
+                self.failed.emit(p, "No se pudo leer el video. Puede estar dañado o en un "
+                                    "formato no compatible.")
 
 
 def leer_foto(path: str, lado: int = 600):
@@ -86,7 +86,7 @@ class FotoWorker(_Cancellable):
             try:
                 img, tam, mtime = leer_foto(p)
             except OSError:
-                self.failed.emit(p, "No se encontró el archivo. Verifique que el disco o "
+                self.failed.emit(p, "No se encuentra el archivo. Comprueba que el disco o "
                                     "el NAS estén conectados.")
                 continue
             if img is None:
@@ -144,7 +144,7 @@ class DownloadWorker(_Cancellable):
                      and download.hay_version_nueva(self._tools, self.cancelled))
             self.failed.emit(self.url, str(e), nueva)
         except Exception as e:  # noqa: BLE001
-            self.failed.emit(self.url, "No se pudo descargar el video. Intente nuevamente en unos minutos.", False)
+            self.failed.emit(self.url, "No se pudo descargar el video. Vuelve a intentarlo en unos minutos.", False)
         else:
             self.done.emit(self.url, path)
 
@@ -171,6 +171,6 @@ class ToolsWorker(_Cancellable):
         except download.DownloadError as e:
             self.failed.emit(str(e))
         except Exception:  # noqa: BLE001
-            self.failed.emit("No se pudo instalar el componente de descarga. Intente nuevamente más tarde.")
+            self.failed.emit("No se pudo instalar el componente de descarga. Vuelve a intentarlo más tarde.")
         else:
             self.done.emit()

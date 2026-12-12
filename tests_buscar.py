@@ -195,7 +195,7 @@ class TestLugarYEvento:
         from convertir3x4.catalog.repo import NombreEnUso
         d = datos
         nas.poner_evento([d["video"]], "campamento")
-        with pytest.raises(NombreEnUso, match="ya es un evento: póngalo desde el campo Eventos"):
+        with pytest.raises(NombreEnUso, match="ya es un evento. Escríbelo en el campo Eventos"):
             nas.apply_tag(d["placa"], "Campamento")
         with pytest.raises(NombreEnUso, match="ya es un evento"):
             nas.poner_lugar([d["placa"]], "campamento")
@@ -568,7 +568,7 @@ class TestLugarYEventoEnBuscar:
         srv.hechos.clear()
         tab.detalles.ed_etiquetas.poner.emit("blessedland")
         assert not any(h[0] == "apply_tag" for h in srv.hechos)
-        assert tab.lbl_aviso.text() == ("«blessedland» ya es un lugar: póngalo desde el "
+        assert tab.lbl_aviso.text() == ("«blessedland» ya es un lugar. Escríbelo en el "
                                         "campo Lugar.")
         tab.deleteLater()
 
@@ -578,7 +578,7 @@ class TestLugarYEventoEnBuscar:
         tab, _ = self._tab(srv, tmp_path)
         self._elegir(tab, 0)
         tab.detalles.ed_eventos.poner.emit("placa")
-        assert tab.lbl_aviso.text() == ("«placa» ya es una etiqueta común: póngalo desde "
+        assert tab.lbl_aviso.text() == ("«placa» ya es una etiqueta común. Escríbelo en "
                                         "el campo Etiquetas.")
         tab.deleteLater()
 

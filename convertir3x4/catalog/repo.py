@@ -76,7 +76,7 @@ class NombreEnUso(ValueError):
         self.nombre, self.tipo, self.quiere = nombre, tipo, quiere
         donde = _CAMPO_TIPO.get(tipo)
         texto = f"«{nombre}» ya es {_NOMBRE_TIPO.get(tipo, 'otra cosa')}"
-        texto += f": póngalo desde {donde}." if donde else "."
+        texto += f". Escríbelo en {donde}." if donde else "."
         super().__init__(texto)
 
 
@@ -507,7 +507,7 @@ class Repo:
         from .db import ConfiguracionInvalida, normalizar_carpetas
         nueva = normalizar_carpetas([ruta])
         if not nueva:
-            raise ConfiguracionInvalida("elija una carpeta dentro de la raíz")
+            raise ConfiguracionInvalida("elige una carpeta dentro de la carpeta del catálogo")
         nueva = nueva[0]
         with self.conn.transaction():
             self._q("LOCK TABLE carpeta_catalogada IN EXCLUSIVE MODE")
@@ -719,7 +719,7 @@ class Repo:
                 norm = row["name"]
                 self._q("SELECT 1 FROM tag WHERE id = %s FOR UPDATE", (row["id"],))
             if row is None:
-                raise NoSePuedeConvertir(f"No existe la etiqueta «{norm}».")
+                raise NoSePuedeConvertir(f"No se encuentra la etiqueta «{norm}».")
             if row["kind"] not in _CONVERTIBLES:
                 raise NoSePuedeConvertir(
                     f"«{norm}» es {_NOMBRE_TIPO.get(row['kind'], 'otra cosa')}: no se "
@@ -734,9 +734,9 @@ class Repo:
                     "WHERE mt.tag_id = %s", (LUGAR, row["id"])).fetchone()["n"]
                 if dobles:
                     raise NoSePuedeConvertir(
-                        f"No se puede: {dobles} de los elementos con «{norm}» ya tienen "
-                        "un lugar, y cada uno puede tener uno solo. Quíteles ese lugar "
-                        "primero.")
+                        f"No se puede convertir: {dobles} de los elementos con «{norm}» ya "
+                        "tienen un lugar, y cada uno puede tener solo uno. Quítales ese "
+                        "lugar primero.")
             self._q("UPDATE tag SET kind = %s WHERE id = %s", (destino, row["id"]))
             # Cambiar el tipo no toca `media`: se avisa a las PCs a mano
             self._q("SELECT pg_notify(%s, 'tag')", (CANAL_CAMBIOS,))

@@ -536,7 +536,7 @@ def main():
         # no coincide con lo que anotó el NAS (NFC), lo toma por movido y reescribe
         # la ruta. Probado el 22/11/2026 contra una copia: 82 rutas cambiadas.
         raise SystemExit("El catalogador corre en el NAS. En una Mac cambiaría las rutas "
-                         "con tilde del catálogo (CDLM_CATALOGADOR_EN_MAC=1 para una "
+                         "con acentos del catálogo (CDLM_CATALOGADOR_EN_MAC=1 para una "
                          "base de prueba).")
     cfg = ConfigCatalogador.desde_entorno()
     parar = threading.Event()

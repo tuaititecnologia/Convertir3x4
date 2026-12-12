@@ -497,7 +497,7 @@ QLabel#bg_preview {{
     color: {T.text_3};
 }}
 
-/* ---------- grilla de medios ---------- */
+/* ---------- cuadrícula de medios ---------- */
 QListWidget {{
     background-color: {T.bg}; border: none; outline: none;
 }}

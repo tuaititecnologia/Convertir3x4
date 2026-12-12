@@ -88,7 +88,7 @@ class AvisoActualizacion(QFrame):
         sola = act.se_instala_sola(p)
         self.lbl.setText(f"Hay una versión nueva de la aplicación ({p.version}). "
                          + ("Se descarga y se instala al cerrar la aplicación."
-                            if sola else "Descárguela e instálela en lugar de esta."))
+                            if sola else "Descárgala e instálala en lugar de esta."))
         self.btn_actualizar.setText("Actualizar" if sola else "Descargar")
         self.btn_actualizar.setEnabled(True)
         self.btn_luego.setVisible(True)
@@ -126,7 +126,7 @@ class AvisoActualizacion(QFrame):
 
     def _fallo(self, e: BaseException):
         texto = str(e) if isinstance(e, act.ErrorDeActualizacion) else (
-            "No se pudo descargar la versión nueva. Intente nuevamente.")
+            "No se pudo descargar la versión nueva. Vuelve a intentarlo.")
         self.lbl.setText(texto)
         self.btn_actualizar.setText("Reintentar")
         self.btn_actualizar.setEnabled(True)
@@ -150,5 +150,5 @@ class AvisoActualizacion(QFrame):
 
     def cierre_cancelado(self):
         """El operador no quiso cerrar todavía (p. ej. Convertir estaba trabajando)."""
-        self.lbl.setText(f"La versión {self._publicada.version} está lista. Se instala cuando "
-                         "cierre la aplicación.")
+        self.lbl.setText(f"La versión {self._publicada.version} está lista. Se instala al "
+                         "cerrar la aplicación.")

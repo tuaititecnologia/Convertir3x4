@@ -147,7 +147,7 @@ class ConexionCatalogo(QDialog):
         self._ajustar()
 
     def _elegir_raiz(self):
-        ruta = QFileDialog.getExistingDirectory(self, "Elija la carpeta multimedia del NAS",
+        ruta = QFileDialog.getExistingDirectory(self, "Elegir la carpeta multimedia del NAS",
                                                 self.txt_raiz.text())
         if ruta:
             self.txt_raiz.setText(ruta)
@@ -168,7 +168,7 @@ class ConexionCatalogo(QDialog):
     def probar(self):
         cfg = self.config()
         if not cfg.servidor:
-            self._resultado("Escriba el servidor del catálogo.", False)
+            self._resultado("Falta el servidor del catálogo. Escríbelo y vuelve a intentarlo.", False)
             return
         self.btn_probar.setEnabled(False)
         self._resultado("Probando la conexión…")
@@ -186,7 +186,7 @@ class ConexionCatalogo(QDialog):
 
     def _fallo_prueba(self, _e):
         self._fin_prueba()
-        self._resultado("No se pudo probar la conexión. Intente nuevamente.", False)
+        self._resultado("No se pudo probar la conexión. Vuelve a intentarlo.", False)
 
     def _fin_prueba(self):
         if self._worker is not None:
@@ -198,13 +198,13 @@ class ConexionCatalogo(QDialog):
     def guardar(self):
         cfg = self.config()
         if not cfg.servidor:
-            self._resultado("Escriba el servidor del catálogo.", False)
+            self._resultado("Falta el servidor del catálogo. Escríbelo y vuelve a intentarlo.", False)
             return
         try:
             ruta = self._guardar(cfg)
         except OSError:
-            self._resultado("No se pudo guardar la configuración en esta PC. Comuníquese con "
-                            "el responsable de la aplicación.", False)
+            self._resultado("No se pudo guardar la configuración en esta PC. Avisa al "
+                            "responsable de la aplicación.", False)
             return
         self.guardado.emit(ruta)
         self.accept()

@@ -445,7 +445,7 @@ class TestVentanaDeCarpetas:
             # destildar una hija con la casilla misma
             d._items["Videos/Terminados"].setCheckState(0, Qt.CheckState.Unchecked)
             assert d._arbol.estados["Videos"]
-            assert "1 excluida adentro" in d._items["Videos"].text(1)
+            assert "1 subcarpeta sin marcar" in d._items["Videos"].text(1)
             assert d.btn_guardar.isEnabled()
             # con el filtro, tildar Fotos no toca Día 1 (no se ve)
             d.txt_filtro.setText("temp")
@@ -624,7 +624,7 @@ class TestConexion:
         with Repo(catdb.conectar(cfg), cfg.raiz) as r:
             r.guardar_marcas({"Publicar": True})
         bien, texto = conexion.probar(cfg)
-        assert bien and "Todo está bien" in texto
+        assert bien and "Conexión correcta" in texto
         bien, texto = conexion.probar(dataclasses.replace(cfg, clave="otra"))
         assert not bien and "usuario o la clave" in texto
         bien, texto = conexion.probar(dataclasses.replace(cfg, raiz=str(tmp_path / "no")))
@@ -659,7 +659,7 @@ class TestConexion:
         try:
             assert d.txt_raiz.text() == r"\\truenas\multimedia"
             d.guardar()
-            assert guardados == [] and "Escriba el servidor" in d.lbl_resultado.text()
+            assert guardados == [] and "Falta el servidor" in d.lbl_resultado.text()
             d.txt_servidor.setText(" 192.168.1.224 ")
             d.txt_clave.setText("secreta")
             assert d.txt_clave.echoMode() == d.txt_clave.EchoMode.Password

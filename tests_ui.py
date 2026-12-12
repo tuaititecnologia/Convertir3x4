@@ -771,16 +771,26 @@ class TestBuscarAConvertir:
 
 
 class TestRegistroDeLosTextos:
-    """Los textos de la aplicación van en usted y con vocabulario formal
-    (decisión del 15/11/2026). Revisa todos los textos del código, sin los
-    comentarios ni la documentación interna."""
+    """Los textos de la aplicación son neutros, con trato de tú y sin regionalismos
+    (docs/textos.md, decisión del 12/12/2026). Revisa todos los textos del código,
+    sin los comentarios ni la documentación interna."""
 
     PROHIBIDAS = re.compile(
+        # voseo
         r"\b(tocá|elegí|probá|revisá|pegá|usá|andá|escribí|seleccioná|arrastrá|enchufá|"
         r"cargá|corré|agregá|pasá|fijate|avisale|pedile|querés|podés|tenés|"
+        # usted
+        r"usted|seleccione|elija|haga|revise|intente|pruebe|vuelva|espere|conecte|deje|"
+        r"escriba|abra|agregue|quite|copie|instale|tilde|ingrese|desea|compruebe|verifique|"
+        r"asegúrese|pida|cierre|cámbiela|elíjala|tíldela|elíjalo|escríbalo|mire|cambie|guarde|pegue|"
+        r"arrastre|ponga|busque|consulte|marque|desmarque|reinicie|tenga|"
+        r"avise|apague|encienda|desconecte|retire|saque|elimine|borre|presione|indique|"
+        # regionalismos y palabras coloquiales
+        r"tildar|tildad[oa]s?|tilda|destild\w*|grilla|adentro|acá|recién|cheque\w+|"
+        r"de a (dos|uno)|a mano|"
         r"bajar|bajando|bajarlo|mandar|mandarlos|enchufad[oa]s?|la app|el mouse)\b", re.I)
 
-    def test_sin_voseo_ni_palabras_coloquiales(self):
+    def test_textos_neutros_con_tu(self):
         import ast
         raiz = os.path.join(os.path.dirname(__file__), "convertir3x4")
         encontrados = []
@@ -872,7 +882,7 @@ class TestCatalogarEnElNas:
             assert cambios == []      # primera pasada vista: no había una anterior
             # una subcarpeta fuera de la lista no se pide
             tab.catalogar_una_carpeta("Historial")
-            assert "no está entre las que se catalogan" in tab.lbl_status.text()
+            assert "Esa carpeta no se cataloga" in tab.lbl_status.text()
         finally:
             tab.deleteLater()
             srv.cerrar()
