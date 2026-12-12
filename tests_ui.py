@@ -648,7 +648,6 @@ class TestBuscarEnVivo:
             assert _esperar(app, lambda: t.grid.count() == 2, 10)
             assert [t.grid.item(i).text() for i in range(2)] == ["a.jpg", "b.jpg"]
             assert [it.data(MEDIA_ID_ROLE) for it in t.grid.selectedItems()] == [b_id]
-            assert t.lbl_seleccion.text() == "1 seleccionado"
 
             # Con la pestaña escondida no consulta; al volver a verla, se pone al día.
             t.hide()
@@ -765,7 +764,7 @@ class TestBuscarAConvertir:
         f = str(tmp_path / "culto.jpg")
         Image.new("RGB", (80, 60), (10, 20, 30)).save(f)
         window.show_module(0)
-        window.buscar_tab.enviarAConvertir.emit([f])
+        window.buscar_tab.enviarAConvertir.emit([f], {})
         app.processEvents()
         assert window.stack.currentWidget() is window.convert_tab
         assert f in window.convert_tab._paths()
@@ -1100,19 +1099,22 @@ def test_qcolor_entiende_los_colores_con_transparencia():
 # ------------------------------------------- etiquetas de la selección al instante
 def test_etiquetas_de_lo_cargado():
     from convertir3x4.catalog.models import Media
-    from convertir3x4.ui.tabs.tab_buscar import _cambiar_locales, _etiquetas_de
+    from convertir3x4.ui.tabs.tab_buscar import _cambiar_locales
+    from convertir3x4.ui.widgets.detalle_medio import edicion_etiquetas
     a = Media(path="a", filename="a", kind="image", id=1,
               etiquetas=[("retiro", True), ("bautismo", False)])
     b = Media(path="b", filename="b", kind="image", id=2, etiquetas=[("retiro", True)])
-    assert _etiquetas_de([a, b]) == ([("retiro", 2), ("bautismo", 1)], {"bautismo": 1})
-    assert _etiquetas_de([a, Media(path="c", filename="c", kind="image")]) is None
+    # Lo que tienen todos se puede quitar; lo de algunos, no; la de la IA se confirma
+    assert edicion_etiquetas([a, b]) == [("retiro", "comun", 2), ("bautismo", "parcial", 1)]
+    assert edicion_etiquetas([a]) == [("bautismo", "ia", 1), ("retiro", "comun", 1)]
     _cambiar_locales([a, b], "apply_tag", "  Blessed  Land ")
-    assert _etiquetas_de([a, b])[0][0] == ("blessed land", 2)
+    assert edicion_etiquetas([a, b])[0] == ("blessed land", "comun", 2)
     _cambiar_locales([a], "confirm_tag", "bautismo")
-    assert _etiquetas_de([a])[1] == {}
+    assert ("bautismo", "comun", 1) in edicion_etiquetas([a])
     _cambiar_locales([b], "confirm_tag", "bautismo")        # no la tenía: no se agrega
     _cambiar_locales([a, b], "remove_tag", "retiro")
-    assert _etiquetas_de([a, b])[0] == [("blessed land", 2), ("bautismo", 1)]
+    assert edicion_etiquetas([a, b]) == [("blessed land", "comun", 2),
+                                         ("bautismo", "parcial", 1)]
 
 
 class TestEtiquetasAlInstante:
@@ -1137,24 +1139,28 @@ class TestEtiquetasAlInstante:
         t._do_search()
         assert _esperar(app, lambda: t.grid.count() == 2)
 
+        t.btn_detalles.setChecked(True)
+
         def chips():
-            row = t.tag_bar._chips_row
-            return [row.itemAt(i).widget().text() for i in range(row.count())
-                    if row.itemAt(i).widget()]
+            app.processEvents()
+            return [w.text() for w in t.detalles.ed_etiquetas.chips()]
 
         def no_consultar(*a, **k):
             raise AssertionError("tenía que salir de lo que ya trajo Buscar")
         monkeypatch.setattr(Repo, "tag_counts", no_consultar)
         t.grid.item(0).setSelected(True)
-        assert chips() == ["jóvenes ✕"]                    # sin esperar ningún pedido
+        t._actualizar_detalles()
+        assert chips() == ["jóvenes  ✕"]                   # sin esperar ningún pedido
         t.grid.item(1).setSelected(True)
-        assert chips() == ["jóvenes (1/2) ✕"]
+        t._actualizar_detalles()
+        assert chips() == ["jóvenes (en 1 de 2)"]          # no la tienen todos: no se toca
         monkeypatch.setattr(tab_buscar, "confirmar", lambda *a, **k: False)   # hermanas: no
-        t.tag_bar.tagApplied.emit("blessedland")
-        assert _esperar(app, lambda: "blessedland ✕" in chips())
+        t.detalles.ed_etiquetas.poner.emit("blessedland")
+        assert _esperar(app, lambda: "blessedland  ✕" in chips())
         assert _esperar(app, lambda: all(("blessedland", True) in m.etiquetas
                                          for m in t._results))     # la búsqueda lo confirma
-        assert chips() == ["blessedland ✕", "jóvenes (1/2) ✕"] and len(t._selected_ids()) == 2
+        assert chips() == ["blessedland  ✕", "jóvenes (en 1 de 2)"]
+        assert len(t._selected_ids()) == 2
         t.close()
         t.deleteLater()
         srv.cerrar()
@@ -1189,6 +1195,8 @@ class TestDetalles:
         tab.resize(1200, 700)
         tab._results = fotos
         tab._populate(fotos)
+        assert tab.btn_detalles.isChecked()                 # la primera vez, abiertos
+        tab.btn_detalles.setChecked(False)
         tab.show()
         # Ventana activa, como en la app: si no, los atajos (Ctrl+I) no llegan
         from PyQt6.QtWidgets import QApplication
@@ -1255,9 +1263,11 @@ class TestDetalles:
         assert datos["Fecha de la toma"] == "del 21/09/2025 al 28/09/2025 (1 sin fecha)"
         assert datos["Carpeta"] == "Historial/Reuniones"
         assert datos["Tamaño total"] == "1,0 GB" and datos["Duración de los videos"] == "1:02:05"
-        chips = [w.text() for w in d.sec_etiquetas.findChildren(type(d.lbl_nombre))
-                 if w.objectName().startswith("detalle_chip")]
-        assert chips == ["retiro (2/3)", "bautismo (1/3)"]
+        chips = d.ed_etiquetas.chips()
+        assert [w.text() for w in chips] == ["retiro (en 2 de 3)", "bautismo (en 1 de 3)"]
+        assert not any(w.isEnabled() for w in chips)        # de algunos: no se tocan
+        assert d.ed_etiquetas.input.isVisibleTo(d)          # agregar a todos, sí
+        assert not d.btn_abrir.isVisibleTo(d)
         filas = [f for f in d.sec_lista.findChildren(QFrame) if f.objectName() == "detalle_fila"]
         assert len(filas) == 3 and d.sec_lista.isVisibleTo(d) and not d.imagen.isVisibleTo(d)
         # Clic en uno de la lista: se muestra en la grilla sin perder lo elegido

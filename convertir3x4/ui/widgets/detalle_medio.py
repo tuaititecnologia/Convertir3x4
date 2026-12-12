@@ -13,20 +13,31 @@ Todo sale de lo que Buscar ya trajo (`Media`) y de la miniatura guardada en la
 PC: no consulta la base. La foto original se lee aparte (puede estar en el NAS,
 por SMB) y reemplaza la miniatura cuando llega.
 
-Con un solo elemento se pueden corregir el texto de la foto y escribir notas
-(pedido del 24/11/2026). Se guardan solos: al dejar de escribir un momento, al
-salir del cuadro o al elegir otro elemento. El panel no guarda: avisa con
-`guardar(id, campo, valor)` y Buscar lo manda al NAS y contesta con `guardado`.
-Mientras el operador escribe, lo que llega del NAS no le pisa el cuadro.
+Desde el 25/11/2026 lo elegido se edita solo acá (ya no hay barra abajo de la
+grilla): lugar, eventos, etiquetas, texto de la foto y notas, y los botones
+«Enviar a Convertir» y «Agregar persona…». Con varios elegidos se edita solo lo
+que se puede hacer a todos a la vez:
+
+- etiquetas y eventos: se agregan a todos; se quitan (o se confirman, las de la
+  IA) solo las que tienen todos. Las que tienen algunos se ven en gris, sin tocar;
+- lugar: si todos tienen el mismo o ninguno tiene;
+- notas: si todos tienen las mismas (o ninguno tiene), y lo escrito queda en
+  todos. El texto de la foto, la vista previa y la ruta son de uno solo.
+
+El texto y las notas se guardan solos: al dejar de escribir un momento, al
+salir del cuadro o al elegir otra cosa. El panel no guarda: avisa con
+`guardar(ids, campo, valor)` y Buscar lo manda al NAS y contesta con `guardado`;
+lo mismo `editar(acción, nombre)` para las etiquetas. Mientras el operador
+escribe, lo que llega del NAS no le pisa el cuadro.
 """
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, QSize, QStringListModel, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices, QImage, QKeySequence, QPixmap
 from PyQt6.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QScrollArea,
-    QSizePolicy, QVBoxLayout, QWidget,
+    QCompleter, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPlainTextEdit,
+    QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from ...utils import open_file
@@ -42,6 +53,9 @@ _LISTA_MAX = 200                 # con más elegidos, la lista muestra estos y �
 _MINI_LISTA = 48
 _ESPERA_GUARDAR_MS = 1200
 _ATAJO = QKeySequence("Ctrl+I").toString(QKeySequence.SequenceFormat.NativeText)        # se guarda al dejar de escribir este tiempo
+
+_NOTAS_UNO = "Escriba aquí lo que convenga recordar: quién aparece, para qué se usó…"
+_NOTAS_VARIOS = "Escriba aquí las notas de todos los elegidos."
 
 _CALIDAD = {"low_res": "Baja resolución: puede verse borrosa en la pantalla.",
             "corrupt": "El archivo parece dañado.",
@@ -93,10 +107,6 @@ def datos_de(m) -> list[tuple[str, str]]:
     filas = [("Tipo", "Video" if m.kind == "video" else "Foto")]
     if m.tomada:
         filas.append(("Fecha de la toma", fecha_de_toma(m.tomada)))
-    if m.lugar:
-        filas.append(("Lugar", m.lugar))
-    if m.eventos:
-        filas.append(("Eventos" if len(m.eventos) > 1 else "Evento", ", ".join(m.eventos)))
     if m.width and m.height:
         filas.append(("Medidas", f"{m.width} × {m.height} px"))
     if m.kind == "video" and m.duration:
@@ -152,24 +162,6 @@ def resumen_de(medios, estados: dict) -> list[tuple[str, str]]:
         if sin:
             txt += f" ({_plural(sin, 'sin fecha', 'sin fecha')})"
         filas.append(("Fecha de la toma", txt))
-    lugares = {m.lugar for m in medios}
-    if lugares != {None}:
-        if len(lugares) == 1:
-            filas.append(("Lugar", next(iter(lugares))))
-        else:
-            sin = sum(m.lugar is None for m in medios)
-            con = lugares - {None}
-            txt = next(iter(con)) if len(con) == 1 else f"{len(con)} lugares distintos"
-            filas.append(("Lugar", txt + (f" ({sin} sin lugar)" if sin else "")))
-    cuantos: dict[str, int] = {}
-    for m in medios:
-        for e in m.eventos or []:
-            cuantos[e] = cuantos.get(e, 0) + 1
-    if cuantos:
-        n = len(medios)
-        filas.append(("Eventos", ", ".join(
-            e if c == n else f"{e} ({c}/{n})"
-            for e, c in sorted(cuantos.items(), key=lambda t: (-t[1], t[0])))))
     carpetas = {m.folder_origin or "" for m in medios}
     filas.append(("Carpeta", next(iter(carpetas)) or "—") if len(carpetas) == 1
                  else ("Carpetas", f"{len(carpetas)} distintas"))
@@ -186,24 +178,69 @@ def no_disponibles(medios, estados: dict) -> int:
     return sum(1 for m in medios if m.missing or estados.get(m.id))
 
 
-def etiquetas_en_comun(medios) -> list[tuple[str, int, bool]]:
-    """[(nombre, en cuántos, alguna sin confirmar)], las más repetidas primero."""
+# ---------------------------------------------------------------- qué se puede editar
+# Un chip: (nombre, estado, en cuántos). Estados: "comun" (se quita), "ia"
+# (sugerida por la IA: se confirma o se quita), "parcial" (la tienen algunos de
+# los elegidos: se ve en gris y no se toca).
+def _chips(cuantos: dict[str, int], total: int, sin_confirmar: set = frozenset()):
+    def estado(nombre, c):
+        if c < total:
+            return "parcial"
+        return "ia" if nombre in sin_confirmar else "comun"
+    return [(n, estado(n, c), c)
+            for n, c in sorted(cuantos.items(), key=lambda t: (-t[1], t[0]))]
+
+
+def edicion_etiquetas(medios) -> list[tuple[str, str, int]]:
     cuantos, sin_confirmar = {}, set()
     for m in medios:
         for nombre, confirmada in m.etiquetas or []:
             cuantos[nombre] = cuantos.get(nombre, 0) + 1
             if not confirmada:
                 sin_confirmar.add(nombre)
-    return [(n, c, n in sin_confirmar)
-            for n, c in sorted(cuantos.items(), key=lambda t: (-t[1], t[0]))]
+    return _chips(cuantos, len(medios), sin_confirmar)
+
+
+def edicion_eventos(medios) -> list[tuple[str, str, int]]:
+    cuantos = {}
+    for m in medios:
+        for e in m.eventos or []:
+            cuantos[e] = cuantos.get(e, 0) + 1
+    return _chips(cuantos, len(medios))
+
+
+def edicion_lugar(medios) -> tuple[list[tuple[str, str, int]], bool]:
+    """(chips, se puede cambiar): solo si todos tienen el mismo lugar o ninguno."""
+    cuantos = {}
+    for m in medios:
+        if m.lugar:
+            cuantos[m.lugar] = cuantos.get(m.lugar, 0) + 1
+    se_puede = len({m.lugar or None for m in medios}) <= 1
+    return _chips(cuantos, len(medios)), se_puede
+
+
+def notas_en_comun(medios) -> tuple[str, bool]:
+    """(las notas de todos, se pueden editar): solo si todos tienen las mismas
+    (sin notas cuenta como unas notas vacías)."""
+    todas = {(m.notas or "").strip() for m in medios}
+    if len(todas) == 1:
+        return next(iter(todas)), True
+    return "", False
 
 
 # ---------------------------------------------------------------- panel
+_COMUN = [("Convertir en etiqueta común", "descriptivo")]
+
+
 class PanelDetalles(QFrame):
     """El panel. `mostrar(medios, minis, estados)`: ninguno, uno o varios."""
     cerrar = pyqtSignal()
     ir_a = pyqtSignal(int)          # clic en un elemento de la lista: mostrarlo en la grilla
-    guardar = pyqtSignal(int, str, str)     # (id, 'texto' | 'notas', lo escrito)
+    guardar = pyqtSignal(list, str, str)    # (ids, 'texto' | 'notas', lo escrito)
+    editar = pyqtSignal(str, str)           # (acción del catálogo, nombre): ver Buscar
+    convertir_tipo = pyqtSignal(str, str)   # (tipo nuevo, nombre): clic derecho en un chip
+    enviar_a_convertir = pyqtSignal()
+    agregar_persona = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -211,6 +248,7 @@ class PanelDetalles(QFrame):
         self.setMinimumWidth(ANCHO_MIN)
         self.media = None
         self._medios: list = []
+        self._clave: tuple = ()             # los ids que se muestran (lo que se edita)
         self._minis: dict = {}
         self._estados: dict = {}
         self._fuente: QPixmap | None = None
@@ -225,9 +263,9 @@ class PanelDetalles(QFrame):
         self._al_cambiar_ancho.setSingleShot(True)
         self._al_cambiar_ancho.setInterval(80)
         self._al_cambiar_ancho.timeout.connect(self._reacomodar)
-        self._editable = True
-        self._pendiente: dict[str, tuple[int, str]] = {}    # campo -> (id, valor) sin guardar
-        self._enviado: dict[str, int] = {}                  # campo -> id, guardándose
+        self._conectado = True
+        self._pendiente: dict[str, tuple[tuple, str]] = {}  # campo -> (ids, valor) sin guardar
+        self._enviado: dict[str, tuple] = {}                # campo -> ids, guardándose
         self._cargando = False
         self._espera_guardar = QTimer(self)
         self._espera_guardar.setSingleShot(True)
@@ -267,7 +305,8 @@ class PanelDetalles(QFrame):
         self._lay.setContentsMargins(16, 4, 16, 16)
         self._lay.setSpacing(14)
 
-        self.lbl_vacio = QLabel("Elija una foto o un video para ver sus detalles.")
+        self.lbl_vacio = QLabel("Elija una foto o un video para ver sus detalles y "
+                                "ponerle lugar, eventos, etiquetas o notas.")
         self.lbl_vacio.setObjectName("muted")
         self.lbl_vacio.setWordWrap(True)
         self.lbl_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -304,8 +343,39 @@ class PanelDetalles(QFrame):
         self.btn_mapa.clicked.connect(self._ver_mapa)
         self.btn_mapa.setVisible(False)
 
+        # Lugar (uno por elemento), eventos (varios) y etiquetas comunes
+        self.sec_lugar = _Seccion("Lugar")
+        self.ed_lugar = EditorDeEtiquetas(
+            "Elegir el lugar…", "Dónde se tomó. Cada elemento tiene un solo lugar: elegir "
+            "otro reemplaza al anterior. Si el lugar no existe, se crea.",
+            "Poner el lugar", _COMUN)
+        self.ed_lugar.poner.connect(lambda n: self.editar.emit("poner_lugar", n))
+        self.ed_lugar.quitar.connect(lambda n: self.editar.emit("quitar_de", n))
+        self.ed_lugar.accion.connect(self.convertir_tipo)
+        self.sec_lugar.cuerpo.addWidget(self.ed_lugar)
+        self._lay.addWidget(self.sec_lugar)
+        self.sec_eventos = _Seccion("Eventos")
+        self.ed_eventos = EditorDeEtiquetas(
+            "Agregar evento…", "De qué evento es (campamento, bautismo…). Puede tener "
+            "varios. Si el evento no existe, se crea.", "Agregar un evento", _COMUN)
+        self.ed_eventos.poner.connect(lambda n: self.editar.emit("poner_evento", n))
+        self.ed_eventos.quitar.connect(lambda n: self.editar.emit("quitar_de", n))
+        self.ed_eventos.accion.connect(self.convertir_tipo)
+        self.sec_eventos.cuerpo.addWidget(self.ed_eventos)
+        self._lay.addWidget(self.sec_eventos)
         self.sec_etiquetas = _Seccion("Etiquetas")
+        self.ed_etiquetas = EditorDeEtiquetas(
+            "Agregar etiqueta…", "Escriba la etiqueta y presione Enter. Si no existe, se crea.",
+            "Agregar una etiqueta", [("Convertir en lugar", "lugar"),
+                                     ("Convertir en evento", "evento")])
+        self.ed_etiquetas.poner.connect(lambda n: self.editar.emit("apply_tag", n))
+        self.ed_etiquetas.quitar.connect(lambda n: self.editar.emit("remove_tag", n))
+        self.ed_etiquetas.confirmar.connect(lambda n: self.editar.emit("confirm_tag", n))
+        self.ed_etiquetas.accion.connect(self.convertir_tipo)
+        self.sec_etiquetas.cuerpo.addWidget(self.ed_etiquetas)
         self._lay.addWidget(self.sec_etiquetas)
+        self._editores = (self.ed_lugar, self.ed_eventos, self.ed_etiquetas)
+
         self.sec_texto = _Seccion("Texto en la foto")
         self.txt_texto = self._editor(
             "No se encontró texto en esta foto. Si tiene, puede escribirlo aquí.",
@@ -316,12 +386,14 @@ class PanelDetalles(QFrame):
         self.sec_texto.cuerpo.addWidget(self.lbl_texto)
         self._lay.addWidget(self.sec_texto)
         self.sec_notas = _Seccion("Notas")
-        self.txt_notas = self._editor(
-            "Escriba aquí lo que convenga recordar: quién aparece, para qué se usó…",
-            "Notas sobre este elemento. Se guardan solas y se encuentran con la búsqueda.")
+        self.txt_notas = self._editor(_NOTAS_UNO, "")
         self.lbl_notas = _etiqueta("muted", seleccionable=False)
+        self.lbl_notas_distintas = _etiqueta("muted", seleccionable=False)
+        self.lbl_notas_distintas.setText("Los elegidos tienen notas distintas. Para "
+                                         "cambiarlas, elíjalos de a uno.")
         self.sec_notas.cuerpo.addWidget(self.txt_notas)
         self.sec_notas.cuerpo.addWidget(self.lbl_notas)
+        self.sec_notas.cuerpo.addWidget(self.lbl_notas_distintas)
         self._lay.addWidget(self.sec_notas)
         self._campos = {"texto": (self.txt_texto, self.lbl_texto),
                         "notas": (self.txt_notas, self.lbl_notas)}
@@ -335,30 +407,45 @@ class PanelDetalles(QFrame):
         self._lay.addWidget(self.sec_lista)
         self._lay.addStretch(1)
 
+        # Lo que se hace con lo elegido (antes, en la barra de abajo de Buscar)
         self.pie = QFrame()
         self.pie.setObjectName("detalle_pie")
-        pl = QHBoxLayout(self.pie)
+        pl = QVBoxLayout(self.pie)
         pl.setContentsMargins(16, 8, 16, 10)
-        ayuda = QLabel(f"{_ATAJO}: abrir o cerrar")
-        ayuda.setObjectName("muted")
-        pl.addWidget(ayuda, 1)
+        pl.setSpacing(8)
+        self.btn_convertir = QPushButton("Enviar a Convertir")
+        self.btn_convertir.setObjectName("btn_primary")
+        icons.set_icon(self.btn_convertir, "wand-sparkles", 15, "on_image")
+        self.btn_convertir.setToolTip("Agrega lo elegido a la grilla de Convertir (Ctrl+Enter)")
+        self.btn_convertir.clicked.connect(self.enviar_a_convertir)
+        pl.addWidget(self.btn_convertir)
+        fila = QHBoxLayout()
+        fila.setSpacing(8)
+        self.btn_persona = QPushButton("Agregar persona…")
+        icons.set_icon(self.btn_persona, "user-plus", 15, "text_2")
+        self.btn_persona.setToolTip("Usa las fotos elegidas para que el NAS reconozca a "
+                                    "una persona (nueva o de la lista de Catalogar)")
+        self.btn_persona.clicked.connect(self.agregar_persona)
+        fila.addWidget(self.btn_persona, 1)
         self.btn_abrir = QPushButton("Abrir")
         self.btn_abrir.setToolTip("Abre el original en el visor de imágenes o el reproductor")
         self.btn_abrir.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_abrir.clicked.connect(self._abrir)
-        pl.addWidget(self.btn_abrir)
+        fila.addWidget(self.btn_abrir)
+        pl.addLayout(fila)
         raiz.addWidget(self.pie)
-        self.mostrar([])
+        self.set_acciones(False, False)
 
-    # ------------------------------------------------------------- contenido
     def mostrar(self, medios: list, minis: dict | None = None, estados: dict | None = None,
                 actual=None):
         """`medios`: lo elegido (Media). `minis` {id: miniatura local}; `estados`
         {id: 'missing'/'offline'}; `actual`: el que se muestra si hay uno solo."""
-        otro = len(medios) != 1 or self.media is None or medios[0].id != self.media.id
-        if otro:
-            self.guardar_ya()           # lo escrito en el anterior no se pierde
+        clave = tuple(sorted(m.id for m in medios))
+        mismo = bool(clave) and clave == self._clave
+        if not mismo:
+            self.guardar_ya()           # lo escrito en lo anterior no se pierde
         self._medios, self._minis, self._estados = list(medios), minis or {}, estados or {}
+        self._clave = clave
         n = len(self._medios)
         uno = n == 1
         for w in (self.imagen, self.lbl_nombre, self.sec_ubicacion):
@@ -368,23 +455,24 @@ class PanelDetalles(QFrame):
         self.btn_abrir.setVisible(uno)
         if n == 0:
             self.media = None
-            for w in (self.lbl_carpeta, self.aviso, self.sec_etiquetas, self.sec_texto,
-                      self.sec_notas):
+            for w in (self.lbl_carpeta, self.aviso, self.sec_lugar, self.sec_eventos,
+                      self.sec_etiquetas, self.sec_texto, self.sec_notas):
                 w.setVisible(False)
             self._limpiar_datos()
             self.btn_mapa.setVisible(False)
         elif uno:
-            self._mostrar_uno(self._medios[0])
+            self._mostrar_uno(self._medios[0], mismo)
         else:
             self.media = None
             self._pedido += 1
             self._mostrar_varios()
+        if n:
+            self._pintar_edicion(mismo)
         self._ajustar_alto()
         QTimer.singleShot(0, self._ajustar_alto)       # ya con el estilo aplicado
 
-    def _mostrar_uno(self, m):
+    def _mostrar_uno(self, m, mismo: bool):
         estado = self._estados.get(m.id)
-        mismo = self.media is not None and self.media.id == m.id
         self.media = m
         self.lbl_nombre.setText(m.filename)
         self.lbl_carpeta.setText(m.folder_origin or "")
@@ -393,11 +481,8 @@ class PanelDetalles(QFrame):
         self.aviso.setText(aviso)
         self.aviso.setVisible(bool(aviso))
         self._llenar_datos(datos_de(m), m.lat, m.lon)
-        self._llenar_etiquetas([(nombre, 1, not conf) for nombre, conf in m.etiquetas or []], 1)
         self._cargar("texto", m.texto or "", mismo)
-        self._cargar("notas", m.notas or "", mismo)
         self.sec_texto.setVisible(m.kind != "video")
-        self.sec_notas.setVisible(True)
         self.lbl_ruta.setText(m.path)
         disponible = not estado and not m.missing
         self.btn_abrir.setEnabled(disponible)
@@ -420,12 +505,70 @@ class PanelDetalles(QFrame):
             f"{faltan} de los elegidos no están disponibles: no pueden usarse en ProPresenter."))
         self.aviso.setVisible(bool(faltan))
         self._llenar_datos(resumen_de(medios, self._estados))
-        self._llenar_etiquetas(etiquetas_en_comun(medios), len(medios))
         self.sec_texto.setVisible(False)
-        self.sec_notas.setVisible(False)
         self._llenar_lista()
 
-    # ------------------------------------------------------------- texto y notas
+    # ------------------------------------------------------------- edición
+    def clave(self) -> tuple:
+        """Los ids de lo que se muestra (ordenados)."""
+        return self._clave
+
+    def set_acciones(self, convertir: bool, persona: bool):
+        """Qué botones del pie se pueden usar con lo elegido (lo decide Buscar)."""
+        self.btn_convertir.setEnabled(convertir)
+        self.btn_persona.setEnabled(persona)
+
+    def set_conocidos(self, comunes: list[str], lugares: list[str], eventos: list[str]):
+        """Lo que se ofrece al escribir en cada campo."""
+        self.ed_etiquetas.set_conocidos(comunes)
+        self.ed_lugar.set_conocidos(lugares)
+        self.ed_eventos.set_conocidos(eventos)
+
+    def _pintar_edicion(self, mismo: bool = True):
+        """Lugar, eventos, etiquetas y notas de lo elegido, con lo que se puede
+        cambiar según la conexión y según lo que tengan en común."""
+        medios = self._medios
+        uno = len(medios) == 1
+        # Sin las etiquetas de alguno no se sabe qué es común: no se edita
+        sabidas = all(m.etiquetas is not None for m in medios)
+        activo = self._conectado and sabidas
+        ancho = self._ancho_util()
+        lugares, lugar_ok = edicion_lugar(medios)
+        n = len(medios)
+        self.ed_lugar.mostrar(
+            lugares, n, activo, agregar=lugar_ok, ancho=ancho,
+            nota="" if lugar_ok else "Los elegidos tienen lugares distintos. Para cambiarlo, "
+                                     "elija solo los que tienen el mismo lugar o ninguno.")
+        self.ed_eventos.mostrar(edicion_eventos(medios), n, activo, ancho=ancho)
+        etiquetas = edicion_etiquetas(medios)
+        self.ed_etiquetas.mostrar(
+            etiquetas, n, activo, ancho=ancho,
+            nota="Las punteadas son sugerencias de la IA sin confirmar."
+            if any(e[1] == "ia" for e in etiquetas) else "")
+        for sec in (self.sec_lugar, self.sec_eventos, self.sec_etiquetas, self.sec_notas):
+            sec.setVisible(True)
+        self._pintar_notas(uno, mismo)
+
+    def _pintar_notas(self, uno: bool, mismo: bool):
+        notas, iguales = notas_en_comun(self._medios)
+        # Mientras escribe en estos mismos elementos el cuadro no se cambia: lo
+        # que ya guardó hace que tengan las mismas notas, pero el aviso puede
+        # llegar antes que la respuesta.
+        escribiendo = mismo and (self.txt_notas.hasFocus() or "notas" in self._pendiente
+                                 or self._enviado.get("notas") == self._clave)
+        se_puede = uno or iguales or escribiendo
+        self.txt_notas.setVisible(se_puede)
+        self.lbl_notas_distintas.setVisible(not se_puede)
+        self.txt_notas.setPlaceholderText(_NOTAS_UNO if uno else _NOTAS_VARIOS)
+        self.txt_notas.setToolTip(
+            "Notas sobre este elemento. Se guardan solas y se encuentran con la búsqueda."
+            if uno else "Lo que escriba aquí queda en las notas de todos los elegidos.")
+        if not se_puede:
+            self.lbl_notas.setVisible(False)
+            return
+        if iguales or uno:
+            self._cargar("notas", notas if not uno else (self._medios[0].notas or ""), mismo)
+
     def _editor(self, vacio: str, ayuda: str) -> QPlainTextEdit:
         e = QPlainTextEdit()
         e.setObjectName("detalle_texto")
@@ -438,10 +581,10 @@ class PanelDetalles(QFrame):
 
     def _cargar(self, campo: str, valor: str, mismo: bool):
         """Pone lo guardado en el cuadro, salvo que el operador esté escribiendo
-        en ese mismo elemento (un aviso del NAS no le pisa lo que escribe)."""
+        en esos mismos elementos (un aviso del NAS no le pisa lo que escribe)."""
         editor, lbl = self._campos[campo]
         if mismo and (editor.hasFocus() or campo in self._pendiente
-                      or self._enviado.get(campo) == self.media.id):
+                      or self._enviado.get(campo) == self._clave):
             return
         if not mismo:
             lbl.setVisible(False)
@@ -451,32 +594,35 @@ class PanelDetalles(QFrame):
             self._cargando = False
 
     def _escribio(self, campo: str):
-        if self._cargando or self.media is None:
+        if self._cargando or not self._clave:
             return
         editor, lbl = self._campos[campo]
-        self._pendiente[campo] = (self.media.id, editor.toPlainText())
+        self._pendiente[campo] = (self._clave, editor.toPlainText())
         lbl.setVisible(False)
         self._espera_guardar.start()
 
     def guardar_ya(self):
         """Manda a guardar lo escrito que falte (al elegir otro, al salir del cuadro…)."""
+        if not hasattr(self, "_espera_guardar"):
+            return                      # todavía armándose o ya destruido
         self._espera_guardar.stop()
         pendiente, self._pendiente = self._pendiente, {}
-        for campo, (mid, valor) in pendiente.items():
-            self._enviado[campo] = mid
-            self.guardar.emit(mid, campo, valor)
+        for campo, (clave, valor) in pendiente.items():
+            self._enviado[campo] = clave
+            self.guardar.emit(list(clave), campo, valor)
 
-    def guardado(self, mid: int, campo: str, error: str | None):
+    def guardado(self, ids: list, campo: str, error: str | None):
         """Respuesta de Buscar: se guardó (error None) o no se pudo."""
-        if self._enviado.get(campo) == mid:
+        clave = tuple(sorted(ids))
+        if self._enviado.get(campo) == clave:
             del self._enviado[campo]
-        if self.media is None or self.media.id != mid:
+        if clave != self._clave:
             return
         editor, lbl = self._campos[campo]
         if error and campo not in self._pendiente:
             # Queda pendiente: se reintenta al salir del cuadro o al elegir otro,
             # y mientras tanto un aviso del NAS no lo borra del cuadro
-            self._pendiente[campo] = (mid, editor.toPlainText())
+            self._pendiente[campo] = (clave, editor.toPlainText())
         lbl.setObjectName("detalle_aviso_texto" if error else "muted")
         lbl.style().unpolish(lbl)
         lbl.style().polish(lbl)
@@ -486,10 +632,12 @@ class PanelDetalles(QFrame):
             QTimer.singleShot(2500, lambda: lbl.text() == "Guardado." and lbl.setVisible(False))
 
     def set_editable(self, si: bool):
-        """Sin conexión con el NAS no se puede escribir (no quedaría guardado)."""
-        self._editable = si
+        """Sin conexión con el NAS no se puede cambiar nada (no quedaría guardado)."""
+        self._conectado = si
         for editor, _lbl in self._campos.values():
             editor.setReadOnly(not si)
+        if self._medios:
+            self._pintar_edicion()
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.FocusOut and obj in (self.txt_texto, self.txt_notas):
@@ -509,7 +657,9 @@ class PanelDetalles(QFrame):
 
     def _ancho_util(self) -> int:
         ancho = self._scroll.viewport().width()
-        return (ancho if ancho > 100 else ANCHO) - 32
+        if ancho <= 100:                # todavía sin acomodar: el ancho del panel
+            ancho = self.width() - 12 if self.width() > 100 else ANCHO
+        return ancho - 32
 
     def _limpiar_datos(self):
         while self._datos.count():
@@ -529,38 +679,13 @@ class PanelDetalles(QFrame):
             self._datos.addWidget(k, i, 0)
             self._datos.addWidget(v, i, 1)
         if lat is not None and lon is not None:
-            k = QLabel("Lugar")
+            k = QLabel("Dónde se tomó")
             k.setObjectName("muted")
             self._datos.addWidget(k, len(filas), 0)
             self._datos.addWidget(self.btn_mapa, len(filas), 1, Qt.AlignmentFlag.AlignLeft)
             self.btn_mapa.setVisible(True)
         else:
             self.btn_mapa.setVisible(False)
-
-    def _llenar_etiquetas(self, etiquetas: list[tuple[str, int, bool]], total: int):
-        """`etiquetas`: [(nombre, en cuántos, sin confirmar)]."""
-        cuerpo = self.sec_etiquetas.cuerpo
-        _vaciar(cuerpo)
-        self.sec_etiquetas.setVisible(True)
-        if not etiquetas:
-            vacio = _etiqueta("muted", seleccionable=False)
-            vacio.setText("Sin etiquetas. Agréguelas desde la barra «Etiquetas» de Buscar."
-                          if total == 1 else "Ninguno tiene etiquetas.")
-            cuerpo.addWidget(vacio)
-            return
-        chips = []
-        for nombre, cuantos, ia in etiquetas:
-            c = QLabel(nombre if cuantos == total else f"{nombre} ({cuantos}/{total})")
-            c.setObjectName("detalle_chip_ia" if ia else "detalle_chip")
-            if ia:
-                c.setToolTip("Sugerida por la IA: confírmela o quítela desde la barra "
-                             "«Etiquetas» de Buscar")
-            chips.append(c)
-        _en_renglones(cuerpo, chips, self._ancho_util())
-        if any(ia for _n, _c, ia in etiquetas):
-            nota = _etiqueta("muted", seleccionable=False)
-            nota.setText("Las punteadas son sugerencias de la IA sin confirmar.")
-            cuerpo.addWidget(nota)
 
     def _llenar_lista(self):
         cuerpo = self.sec_lista.cuerpo
@@ -618,10 +743,8 @@ class PanelDetalles(QFrame):
         """Cambió el ancho (el operador movió la división): imagen y etiquetas."""
         if self.media is not None:
             self._escalar()
-            m = self.media
-            self._llenar_etiquetas([(n, 1, not c) for n, c in m.etiquetas or []], 1)
-        elif len(self._medios) > 1:
-            self._llenar_etiquetas(etiquetas_en_comun(self._medios), len(self._medios))
+        if self._medios:
+            self._pintar_edicion()
         self._ajustar_alto()
 
     def showEvent(self, event):
@@ -638,6 +761,131 @@ class PanelDetalles(QFrame):
         m = self.media
         if m is not None and m.lat is not None and m.lon is not None:
             QDesktopServices.openUrl(QUrl(mapa(m.lat, m.lon)))
+
+
+_ALTO_CHIP = 28
+
+
+class EditorDeEtiquetas(QWidget):
+    """Chips de lo elegido y un campo para agregar (lugar, eventos o etiquetas).
+
+    El campo y los chips quedan siempre los mismos objetos: un aviso del NAS
+    rearma solo los chips, y lo que el operador está escribiendo no se pierde.
+    No toca la base: emite `poner`, `quitar`, `confirmar` y `accion`.
+    """
+    poner = pyqtSignal(str)
+    quitar = pyqtSignal(str)
+    confirmar = pyqtSignal(str)
+    accion = pyqtSignal(str, str)           # (clave de acciones_chip, nombre)
+
+    def __init__(self, placeholder: str, ayuda: str, accesible: str,
+                 acciones_chip: list[tuple[str, str]] | None = None):
+        super().__init__()
+        self.acciones_chip = acciones_chip or []
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        self._chips = QVBoxLayout()
+        self._chips.setSpacing(6)
+        lay.addLayout(self._chips)
+        self.input = QLineEdit()
+        self.input.setPlaceholderText(placeholder)
+        self.input.setToolTip(ayuda)
+        self.input.setAccessibleName(accesible)
+        self._modelo = QStringListModel(self)
+        completer = QCompleter(self._modelo, self)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        self.input.setCompleter(completer)
+        self.input.returnPressed.connect(self._enter)
+        lay.addWidget(self.input)
+        self.nota = _etiqueta("muted", seleccionable=False)
+        self.nota.setVisible(False)
+        lay.addWidget(self.nota)
+
+    def set_conocidos(self, nombres: list[str]):
+        self._modelo.setStringList(nombres)
+
+    def chips(self) -> list[QWidget]:
+        """Los chips que se ven, en orden (para las pruebas)."""
+        out = []
+        for i in range(self._chips.count()):
+            fila = self._chips.itemAt(i).layout()
+            for j in range(fila.count() if fila else 0):
+                w = fila.itemAt(j).widget()
+                if w is not None:
+                    out.append(w)
+        return out
+
+    def mostrar(self, chips: list[tuple[str, str, int]], total: int, activo: bool,
+                agregar: bool = True, ancho: int = ANCHO - 32, nota: str = ""):
+        """`chips`: [(nombre, 'comun'/'ia'/'parcial', en cuántos)] de `total`
+        elegidos. `activo`: se puede cambiar (hay conexión). `agregar`: se ve el campo."""
+        _vaciar(self._chips)
+        widgets = [self._chip(n, e, c, total, activo) for n, e, c in chips]
+        _en_renglones(self._chips, widgets, ancho)
+        self.input.setVisible(agregar)
+        self.input.setEnabled(activo)
+        self.nota.setText(nota)
+        self.nota.setVisible(bool(nota))
+
+    def _chip(self, nombre: str, estado: str, cuantos: int, total: int,
+              activo: bool) -> QWidget:
+        if estado == "parcial":
+            c = QLabel(f"{nombre} (en {cuantos} de {total})")
+            c.setObjectName("detalle_chip_parcial")
+            c.setEnabled(False)
+            c.setToolTip(f"La tienen {cuantos} de los {total} elegidos. Para cambiarla, "
+                         "elija solo los que la tienen.")
+            return c
+        if not activo:
+            c = QLabel(nombre)
+            c.setObjectName("detalle_chip_ia" if estado == "ia" else "detalle_chip")
+            return c
+        if estado == "ia":
+            caja = QWidget()
+            fila = QHBoxLayout(caja)
+            fila.setContentsMargins(0, 0, 0, 0)
+            fila.setSpacing(0)
+            ok = QPushButton(f"{nombre}  ✓")
+            ok.setObjectName("tag_chip_ia")
+            ok.setFixedHeight(_ALTO_CHIP)
+            ok.setCursor(Qt.CursorShape.PointingHandCursor)
+            ok.setToolTip("Sugerida por la IA: haga clic para confirmarla")
+            ok.clicked.connect(lambda _=False, n=nombre: self.confirmar.emit(n))
+            x = QPushButton("✕")
+            x.setObjectName("tag_chip_ia_x")
+            x.setFixedHeight(_ALTO_CHIP)
+            x.setCursor(Qt.CursorShape.PointingHandCursor)
+            x.setToolTip("No corresponde: descartarla (la IA no volverá a sugerirla)")
+            x.clicked.connect(lambda _=False, n=nombre: self.quitar.emit(n))
+            fila.addWidget(ok)
+            fila.addWidget(x)
+            return caja
+        c = QPushButton(f"{nombre}  ✕")
+        c.setObjectName("tag_chip")
+        c.setFixedHeight(_ALTO_CHIP)
+        c.setCursor(Qt.CursorShape.PointingHandCursor)
+        c.setToolTip(f"Quitar «{nombre}»")
+        c.clicked.connect(lambda _=False, n=nombre: self.quitar.emit(n))
+        if self.acciones_chip:
+            c.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            c.customContextMenuRequested.connect(
+                lambda pos, w=c, n=nombre: self._menu(w, n, pos))
+        return c
+
+    def _menu(self, chip, nombre: str, pos):
+        menu = QMenu(self)
+        claves = {menu.addAction(texto): clave for texto, clave in self.acciones_chip}
+        elegida = menu.exec(chip.mapToGlobal(pos))
+        if elegida in claves:
+            self.accion.emit(claves[elegida], nombre)
+
+    def _enter(self):
+        norm = " ".join(self.input.text().strip().lower().split())
+        if norm:
+            self.input.clear()
+            self.poner.emit(norm)
 
 
 class _Fila(QFrame):
@@ -717,7 +965,7 @@ def _etiqueta(nombre: str, seleccionable: bool = True) -> QLabel:
 
 
 def _en_renglones(destino: QVBoxLayout, widgets: list, ancho: int, sep: int = 6):
-    """Chips en renglones que entran en `ancho` (sin FlowLayout: ver tag_bar.py)."""
+    """Chips en renglones que entran en `ancho` (sin FlowLayout: en macOS los chips se encimaban con el campo)."""
     fila, usado = None, 0
     for w in widgets:
         w.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)

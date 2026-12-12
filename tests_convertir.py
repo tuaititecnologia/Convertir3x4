@@ -772,14 +772,17 @@ class TestDeBuscarAConvertir:
     def test_manda_lo_elegido_y_saltea_lo_que_no_esta(self, app, media, tmp_path):
         t = self._buscar(app, media, tmp_path)
         recibidos = []
-        t.enviarAConvertir.connect(recibidos.append)
-        assert not t.btn_convertir.isEnabled()
+        t.enviarAConvertir.connect(lambda p, _c: recibidos.append(p))
+        boton = t.detalles.btn_convertir
+        assert not boton.isEnabled()
         for i in range(3):
             t.grid.item(i).setSelected(True)
         app.processEvents()
-        assert t.btn_convertir.isEnabled() and "1 no está disponible" in t.lbl_seleccion.text()
-        t.btn_convertir.click()
+        assert boton.isEnabled()
+        boton.click()
         assert recibidos == [[media["photo"], media["video"]]]
+        assert t.lbl_aviso.text() == ("1 elemento no está disponible y no se envió. Verifique "
+                                      "que el disco o el NAS estén conectados.")
         t.close()
         t.deleteLater()
 
@@ -793,20 +796,43 @@ class TestDeBuscarAConvertir:
         assert tab.lbl_status.text() == "Se agregó 1 elemento desde Buscar. 1 ya estaba en la lista."
         assert tab.btn_convert.text() == "Crear 2 fotos"
 
+    def test_lo_de_buscar_aparece_sin_leer_el_original(self, app, tab, media, tmp_path):
+        """Desde Buscar, la foto entra con la miniatura del catálogo y sus medidas;
+        el original (en el NAS, por la red) se lee aparte, sin trabar la app."""
+        import time
+        from PIL import Image
+        from convertir3x4.ui.widgets.media_grid import SIZE_ROLE, STATE_ROLE
+        mini = str(tmp_path / "mini.jpg")
+        with Image.open(media["photo"]) as im:
+            w, h = im.size
+            im.copy().resize((max(1, w // 10), max(1, h // 10))).save(mini)
+        tab.recibir([media["photo"]], {media["photo"]: (mini, (w, h))})
+        it = tab._item_for(media["photo"])
+        assert media["photo"] not in tab._pixmap_cache          # no se leyó todavía
+        assert not it.icon().isNull() and it.data(SIZE_ROLE) == (w, h)
+        assert it.data(STATE_ROLE) is None                       # ya se puede convertir
+        fin = time.monotonic() + 5
+        while media["photo"] not in tab._pixmap_cache and time.monotonic() < fin:
+            app.processEvents()
+            time.sleep(0.01)
+        assert media["photo"] in tab._pixmap_cache and not tab._leyendo
+        assert it.data(SIZE_ROLE) == (w, h)
+
     def test_agregar_persona_manda_solo_las_fotos_disponibles(self, app, media, tmp_path):
         t = self._buscar(app, media, tmp_path)
         recibidos = []
         t.enviarAPersona.connect(recibidos.append)
         t.grid.item(1).setSelected(True)                # solo el video: no sirve
         app.processEvents()
-        assert not t.btn_persona.isEnabled()
+        boton = t.detalles.btn_persona
+        assert not boton.isEnabled()
         for i in range(3):
             t.grid.item(i).setSelected(True)
         app.processEvents()
-        assert t.btn_persona.isEnabled()
-        t.btn_persona.click()
+        assert boton.isEnabled()
+        boton.click()
         assert recibidos == [[media["photo"]]]
-        assert t.lbl_seleccion.text() == ("Los videos no se usan para reconocer personas; "
-                                          "1 foto no está disponible y no se enviaron.")
+        assert t.lbl_aviso.text() == ("Los videos no se usan para reconocer personas; "
+                                      "1 foto no está disponible y no se enviaron.")
         t.close()
         t.deleteLater()

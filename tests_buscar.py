@@ -513,49 +513,73 @@ class TestLugarYEventoEnBuscar:
         tab._reload_known_tags()
         return tab, medios
 
+    @staticmethod
+    def _elegir(tab, *filas):
+        tab.grid.clearSelection()
+        for i in filas:
+            tab.grid.item(i).setSelected(True)
+        tab.btn_detalles.setChecked(True)
+        tab._actualizar_detalles()
+
+    @staticmethod
+    def _textos(editor):
+        return [w.text() for w in editor.chips()]
+
     def test_poner_lugar_y_evento_a_la_seleccion(self, app, tmp_path):
         srv = self._Srv()
         tab, medios = self._tab(srv, tmp_path)
-        for i in range(3):
-            tab.grid.item(i).setSelected(True)
-        textos = lambda b: [w.text() for w in b._chips_inner.findChildren(  # noqa: E731
-            type(tab.btn_convertir))]
-        assert textos(tab.lugar_bar) == ["blessedland (1/3) ✕"]
-        assert textos(tab.evento_bar) == ["campamento (2/3) ✕"]
-        tab.lugar_bar.tagApplied.emit("templo central")
-        assert ("poner_lugar", [1, 2, 3], "templo central") in srv.hechos
-        assert [m.lugar for m in medios] == ["templo central"] * 3
-        assert textos(tab.lugar_bar) == ["templo central ✕"]
-        assert ("hermanas", [1, 2, 3], "templo central", True) in srv.hechos  # sin pisar lugares
-        tab.evento_bar.tagApplied.emit("Bautismo")
+        d = tab.detalles
+        self._elegir(tab, 0, 1, 2)
+        # Uno tiene lugar y los otros no: el lugar no se cambia desde acá
+        assert self._textos(d.ed_lugar) == ["blessedland (en 1 de 3)"]
+        assert d.ed_lugar.input.isHidden() and not d.ed_lugar.nota.isHidden()
+        assert self._textos(d.ed_eventos) == ["campamento (en 2 de 3)"]
+        assert not d.ed_eventos.input.isHidden()
+        # Los dos sin lugar: sí
+        self._elegir(tab, 1, 2)
+        assert not d.ed_lugar.input.isHidden()
+        d.ed_lugar.input.setText("Templo Central")
+        d.ed_lugar.input.returnPressed.emit()
+        assert ("poner_lugar", [2, 3], "templo central") in srv.hechos
+        assert [m.lugar for m in medios] == ["blessedland", "templo central", "templo central"]
+        assert ("hermanas", [2, 3], "templo central", True) in srv.hechos  # sin pisar lugares
+        tab._actualizar_detalles()
+        assert self._textos(d.ed_lugar) == ["templo central  ✕"]
+        # Un evento nuevo va a todos los elegidos
+        self._elegir(tab, 0, 1, 2)
+        d.ed_eventos.poner.emit("bautismo")
         assert medios[2].eventos == ["bautismo"] and medios[0].eventos == ["bautismo",
                                                                            "campamento"]
-        tab.evento_bar.tagRemoved.emit("campamento")
+        tab._actualizar_detalles()
+        assert self._textos(d.ed_eventos) == ["bautismo  ✕", "campamento (en 2 de 3)"]
+        # Quitar: solo lo que tienen todos
+        self._elegir(tab, 0, 1)
+        d.ed_eventos.chips()[1].click()
         assert all("campamento" not in m.eventos for m in medios)
         tab.deleteLater()
 
     def test_un_lugar_no_entra_como_etiqueta_comun(self, app, tmp_path):
         srv = self._Srv()
         tab, _ = self._tab(srv, tmp_path)
-        tab.grid.item(0).setSelected(True)
+        self._elegir(tab, 0)
         tab._etiquetas_conocidas = ["predicación"]
-        tab.tag_bar.tagApplied.emit("predicacion")         # va con sus tildes
+        tab.detalles.ed_etiquetas.poner.emit("predicacion")         # va con sus tildes
         assert ("apply_tag", 1, "predicación") in srv.hechos
         srv.hechos.clear()
-        tab.tag_bar.tagApplied.emit("Blessedland")
+        tab.detalles.ed_etiquetas.poner.emit("blessedland")
         assert not any(h[0] == "apply_tag" for h in srv.hechos)
-        assert tab.lbl_seleccion.text() == ("«blessedland» ya es un lugar: póngalo desde el "
-                                            "campo Lugar.")
+        assert tab.lbl_aviso.text() == ("«blessedland» ya es un lugar: póngalo desde el "
+                                        "campo Lugar.")
         tab.deleteLater()
 
     def test_el_error_del_repo_se_muestra_tal_cual(self, app, tmp_path):
         from convertir3x4.catalog.repo import NombreEnUso
         srv = self._Srv(falla=("poner_evento", NombreEnUso("placa", "descriptivo", "evento")))
         tab, _ = self._tab(srv, tmp_path)
-        tab.grid.item(0).setSelected(True)
-        tab.evento_bar.tagApplied.emit("placa")
-        assert tab.lbl_seleccion.text() == ("«placa» ya es una etiqueta común: póngalo desde "
-                                            "la barra de etiquetas.")
+        self._elegir(tab, 0)
+        tab.detalles.ed_eventos.poner.emit("placa")
+        assert tab.lbl_aviso.text() == ("«placa» ya es una etiqueta común: póngalo desde "
+                                        "el campo Etiquetas.")
         tab.deleteLater()
 
     def test_convertir_pregunta_antes(self, app, tmp_path, monkeypatch):
@@ -564,9 +588,9 @@ class TestLugarYEventoEnBuscar:
         tab, _ = self._tab(srv, tmp_path)
         respuestas = [False, True]
         monkeypatch.setattr(tab_buscar, "confirmar", lambda *a, **k: respuestas.pop(0))
-        tab.tag_bar.accionChip.emit("evento", "placa")
+        tab.detalles.ed_etiquetas.accion.emit("evento", "placa")
         assert not any(h[0] == "cambiar_tipo" for h in srv.hechos)
-        tab.tag_bar.accionChip.emit("evento", "placa")
+        tab.detalles.ed_etiquetas.accion.emit("evento", "placa")
         assert ("cambiar_tipo", "placa", "evento") in srv.hechos
         tab.deleteLater()
 
@@ -581,9 +605,10 @@ class TestLugarYEventoEnBuscar:
         assert f.texto() == 'culto lugar:blessedland evento:campamento evento:"santa cena"'
         m = Media(path="/x", filename="a.jpg", kind="image", lugar="blessedland",
                   eventos=["campamento", "bautismo"])
-        assert ("Lugar", "blessedland") in dm.datos_de(m)
-        assert ("Eventos", "campamento, bautismo") in dm.datos_de(m)
         otros = [m, Media(path="/y", filename="b.jpg", kind="image", eventos=["campamento"])]
-        filas = dict(dm.resumen_de(otros, {}))
-        assert filas["Lugar"] == "blessedland (1 sin lugar)"
-        assert filas["Eventos"] == "campamento, bautismo (1/2)"
+        # Lugar y eventos tienen su propio campo en los detalles, no van en los datos
+        assert not any(k in ("Lugar", "Eventos") for k, _v in dm.datos_de(m))
+        assert dm.edicion_lugar(otros) == ([("blessedland", "parcial", 1)], False)
+        assert dm.edicion_lugar([m]) == ([("blessedland", "comun", 1)], True)
+        assert dm.edicion_eventos(otros) == [("campamento", "comun", 2),
+                                             ("bautismo", "parcial", 1)]

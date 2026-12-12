@@ -270,18 +270,49 @@ def test_editar_en_los_detalles_no_pierde_nada(app):
     assert d.txt_texto.toPlainText() == "VIGILIA" and enviados == []
     # Elige otro: se guarda lo del anterior, con el id del anterior
     d.mostrar([b])
-    assert sorted(enviados) == [(1, "notas", "Para el anuncio"), (1, "texto", "VIGILIA")]
+    assert sorted(enviados) == [([1], "notas", "Para el anuncio"), ([1], "texto", "VIGILIA")]
     assert d.txt_texto.toPlainText() == "" and d.txt_notas.toPlainText() == ""
     # Si no se pudo guardar, queda escrito y se avisa
     d.txt_notas.setPlainText("otra")
     d.guardar_ya()
-    d.guardado(2, "notas", "No hay conexión con el NAS.")
+    d.guardado([2], "notas", "No hay conexión con el NAS.")
     assert d.lbl_notas.isVisibleTo(d) and "No se pudo guardar" in d.lbl_notas.text()
     d.mostrar([Media(path="/x/b.jpg", filename="b.jpg", kind="image", id=2)])
     assert d.txt_notas.toPlainText() == "otra"
     # Sin conexión no se puede escribir
     d.set_editable(False)
     assert d.txt_notas.isReadOnly() and d.txt_texto.isReadOnly()
+    d.deleteLater()
+
+
+def test_notas_de_varios(app):
+    """Con varios elegidos, las notas se editan solo si todos tienen las mismas
+    (o ninguno tiene), y lo escrito va a todos juntos."""
+    from convertir3x4.ui.widgets.detalle_medio import PanelDetalles
+    d = PanelDetalles()
+    enviados = []
+    d.guardar.connect(lambda *a: enviados.append(a))
+    a = Media(path="/x/a.jpg", filename="a.jpg", kind="image", id=1, etiquetas=[])
+    b = Media(path="/x/b.jpg", filename="b.jpg", kind="image", id=2, etiquetas=[])
+    c = Media(path="/x/c.jpg", filename="c.jpg", kind="image", id=3, etiquetas=[],
+              notas="Ya tiene")
+    d.mostrar([a, b])
+    assert d.txt_notas.isVisibleTo(d) and not d.lbl_notas_distintas.isVisibleTo(d)
+    assert not d.sec_texto.isVisibleTo(d)                 # el texto es de cada foto
+    d.txt_notas.setPlainText("Para el anuncio")
+    d.guardar_ya()
+    assert enviados == [([1, 2], "notas", "Para el anuncio")]
+    # Llega el aviso del NAS antes que la respuesta: el cuadro sigue ahí
+    a.notas = "Para el anuncio"
+    d.mostrar([a, b])
+    assert d.txt_notas.isVisibleTo(d) and d.txt_notas.toPlainText() == "Para el anuncio"
+    d.guardado([2, 1], "notas", None)
+    b.notas = "Para el anuncio"
+    d.mostrar([a, b])                                     # ahora tienen las mismas
+    assert d.txt_notas.isVisibleTo(d)
+    # Uno con otras notas: no se editan
+    d.mostrar([a, b, c])
+    assert not d.txt_notas.isVisibleTo(d) and d.lbl_notas_distintas.isVisibleTo(d)
     d.deleteLater()
 
 
@@ -310,7 +341,7 @@ def test_buscar_guarda_lo_escrito(app, tmp_path):
             except Exception:  # noqa: BLE001 — solo interesa lo que se guarda
                 return 0
             self.hechos += hecho
-            if hecho and hecho[0][0] in ("corregir_texto", "guardar_notas") and ok:
+            if hecho and hecho[0][0] in ("corregir_texto", "guardar_notas_de") and ok:
                 ok(None)
             return 0
 
@@ -319,15 +350,16 @@ def test_buscar_guarda_lo_escrito(app, tmp_path):
     m = Media(path=str(tmp_path / "a.jpg"), filename="a.jpg", kind="image", id=7,
               texto="VIGILA", etiquetas=[])
     tab._results = [m]
-    tab.detalles.guardar.emit(7, "texto", "Vigilia ")
-    tab.detalles.guardar.emit(7, "notas", "nota")
+    tab.detalles.guardar.emit([7], "texto", "Vigilia ")
+    tab.detalles.guardar.emit([7], "notas", "nota")
     nombres = [h[:3] for h in srv.hechos]
-    assert ("corregir_texto", 7, "Vigilia ") in nombres and ("guardar_notas", 7, "nota") in nombres
+    assert ("corregir_texto", 7, "Vigilia ") in nombres
+    assert ("guardar_notas_de", [7], "nota") in nombres
     assert m.texto == "Vigilia" and m.notas == "nota"
-    # Si falla cuando ya eligió otro, se avisa en la barra de Buscar
+    # Si falla cuando ya eligió otro, se avisa arriba de la grilla
     srv.pedir = lambda fn, ok=None, error=None: error(RuntimeError("sin conexión"))
-    tab.detalles.guardar.emit(7, "notas", "otra nota")
-    assert "No se pudo guardar las notas de a.jpg" in tab.lbl_seleccion.text()
+    tab.detalles.guardar.emit([7], "notas", "otra nota")
+    assert "No se pudo guardar las notas de a.jpg" in tab.lbl_aviso.text()
     assert m.notas == "nota"
     tab.deleteLater()
 
