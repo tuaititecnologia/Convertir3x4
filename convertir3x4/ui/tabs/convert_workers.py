@@ -4,9 +4,11 @@ La lógica vive sin Qt en convert/batch.py, convert/clips.py y convert/download.
 acá solo se corre fuera del hilo de la interfaz y se avisa el avance.
 """
 
+import os
 import threading
 
-from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtCore import QSize, Qt, QThread, pyqtSignal
+from PyQt6.QtGui import QImageReader
 
 from ...convert import batch, clips, download
 
@@ -44,6 +46,53 @@ class ThumbWorker(_Cancellable):
             except Exception as e:  # noqa: BLE001 — se muestra en la grilla
                 self.failed.emit(p, "No se pudo leer el video: puede estar dañado o en un "
                                     "formato que no se puede abrir.")
+
+
+def leer_foto(path: str, lado: int = 600):
+    """(QImage achicada a `lado`, (ancho, alto) del original como lo muestra Qt,
+    fecha de modificación). Lo mismo que daba QPixmap(path), pero se puede
+    correr fuera del hilo de la interfaz. None en la imagen si no se pudo leer."""
+    mtime = os.path.getmtime(path)          # FileNotFoundError si no está
+    lector = QImageReader(path)
+    lector.setAutoTransform(True)
+    crudo = lector.size()
+    if crudo.isValid() and max(crudo.width(), crudo.height()) > lado:
+        # El JPEG se decodifica ya achicado: no se arma la foto entera en memoria
+        lector.setScaledSize(crudo.scaled(QSize(lado, lado),
+                                          Qt.AspectRatioMode.KeepAspectRatio))
+    img = lector.read()
+    if img.isNull():
+        return None, None, mtime
+    w, h = crudo.width(), crudo.height()
+    if (img.width() > img.height()) != (w > h) and w != h:
+        w, h = h, w                         # girada por la orientación de la cámara
+    return img, (w, h), mtime
+
+
+class FotoWorker(_Cancellable):
+    """Lee las fotos originales (que pueden estar en el NAS, por la red) para su
+    miniatura y medidas, de a una, sin trabar la interfaz."""
+    ready = pyqtSignal(str, object, object, float)   # ruta, QImage, (ancho, alto), mtime
+    failed = pyqtSignal(str, str)                    # ruta, motivo
+
+    def __init__(self, paths: list[str], parent=None):
+        super().__init__(parent)
+        self._paths = list(paths)
+
+    def run(self):
+        for p in self._paths:
+            if self.cancelled():
+                return
+            try:
+                img, tam, mtime = leer_foto(p)
+            except OSError:
+                self.failed.emit(p, "No se encontró el archivo. Verifique que el disco o "
+                                    "el NAS estén conectados.")
+                continue
+            if img is None:
+                self.failed.emit(p, f"No se pudo abrir la imagen:\n{p}")
+            else:
+                self.ready.emit(p, img, tam, mtime)
 
 
 class ConvertWorker(_Cancellable):

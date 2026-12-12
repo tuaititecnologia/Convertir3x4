@@ -111,13 +111,19 @@ convertir3x4/
     (Buscar keyboard: any printable key / Backspace typed anywhere in the tab except text boxes goes to the
      search field — grid.escribir + BuscarTab.keyPressEvent, media_grid.es_para_escribir; letters do nothing else)
     widgets/detalle_medio.py  PanelDetalles: Buscar's details panel beside the grid (QSplitter; Ctrl+I / ⌘I or «Detalles»
-                         toggles it; open state + width in QSettings buscar/detalles*). Replaces the item tooltip.
-                         One item: preview (original photo read off-thread), data, tags, OCR text, file path;
-                         several: summary («5 seleccionados: 4 fotos y 1 video», dates, size, tags n/N) + list (click
-                         = show it in the grid). Built only from the loaded Media + local thumbnails: no queries.
-                         One item: the photo's OCR text is editable and there are «Notas» (photos and videos), saved
-                         alone (pause, focus out, other selection) via signal `guardar` -> BuscarTab -> servicio;
-                         what the NAS pushes never overwrites a box being edited (schema v9)
+                         toggles it; open by default, state + width in QSettings buscar/detalles*). Replaces the item
+                         tooltip AND the old bottom bar (TagBar, removed 25/11/2026): everything about the selection is
+                         edited here — lugar, eventos, etiquetas (EditorDeEtiquetas: persistent input, chips rebuilt),
+                         notes, OCR text — plus «Enviar a Convertir» / «Agregar persona…» / «Abrir» in its footer.
+                         Several selected: only what can be done to all (edicion_* / notas_en_comun, pure): add tags/
+                         eventos to all; remove/confirm only those ALL have (the rest grey «x (en 2 de 3)», untouchable);
+                         lugar only if all share it or none has one; notes only if all equal (or empty) and saved to
+                         all in one transaction (Repo.guardar_notas_de). OCR text, preview and path: one item only.
+                         Built from the loaded Media + local thumbnails: no queries. Text/notes save alone (pause, focus
+                         out, other selection) via `guardar(ids, campo, valor)`; tags via `editar(acción, nombre)` ->
+                         BuscarTab -> servicio; what the NAS pushes never overwrites a box being edited. Messages about
+                         actions (could not save, «ya es un lugar», «se agregó a N más») go to BuscarTab.lbl_aviso,
+                         above the grid, visible with the panel closed too
     widgets/adaptable.py   Adaptable: two parts side by side if the width allows, else stacked (Grabadora history +
                            detail, Catalogar people + detail; both decide by the scroll viewport width)
 ```

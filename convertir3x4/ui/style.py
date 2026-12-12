@@ -382,6 +382,15 @@ QPushButton#toggle_panel:checked {{
     background-color: {T.accent_soft}; border-color: {T.accent_line}; color: {T.text};
 }}
 QPushButton#toggle_panel:focus {{ border-color: {T.accent_text}; }}
+QPushButton#toggle_panel_icono {{
+    background: transparent; border: 1px solid {T.border_strong}; border-radius: 14px;
+    color: {T.text_2}; padding: 5px 9px;
+}}
+QPushButton#toggle_panel_icono:hover {{ color: {T.text}; border-color: {T.text_3}; }}
+QPushButton#toggle_panel_icono:checked {{
+    background-color: {T.accent_soft}; border-color: {T.accent_line}; color: {T.text};
+}}
+QPushButton#toggle_panel_icono:focus {{ border-color: {T.accent_text}; }}
 
 /* botón con aspecto de link (acciones secundarias dentro de un texto) */
 QPushButton#btn_link {{
@@ -551,11 +560,6 @@ QPushButton#tag_chip {{
     border-radius: 13px; padding: 4px 12px;
 }}
 QPushButton#tag_chip:hover {{ border-color: {T.danger}; color: {T.danger}; }}
-QPushButton#tag_chip_partial {{
-    background-color: {T.warn_soft}; border: 1px solid {T.warn_line}; color: {T.warn};
-    border-radius: 13px; padding: 4px 12px;
-}}
-QPushButton#tag_chip_partial:hover {{ border-color: {T.danger}; color: {T.danger}; }}
 QPushButton#tag_chip_ia {{
     background-color: {T.ia_soft}; border: 1px dashed {T.ia}; color: {T.ia};
     border-top-left-radius: 13px; border-bottom-left-radius: 13px;
@@ -593,6 +597,10 @@ QLabel#detalle_aviso {{
 }}
 QLabel#detalle_chip {{
     background-color: {T.accent_soft}; border: 1px solid {T.accent_line}; color: {T.text};
+    border-radius: 12px; padding: 3px 10px;
+}}
+QLabel#detalle_chip_parcial {{
+    background-color: transparent; border: 1px solid {T.border}; color: {T.text_2};
     border-radius: 12px; padding: 3px 10px;
 }}
 QLabel#detalle_chip_ia {{

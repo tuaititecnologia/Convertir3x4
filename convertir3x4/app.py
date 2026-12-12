@@ -199,9 +199,9 @@ class MainWindow(QMainWindow):
         if not visible:
             self.settings.setValue("help_seen", True)
 
-    def _a_convertir(self, paths: list[str]):
+    def _a_convertir(self, paths: list[str], conocidos: dict | None = None):
         """Desde Buscar: lo elegido pasa a Convertir y se muestra Convertir."""
-        self.convert_tab.recibir(paths)
+        self.convert_tab.recibir(paths, conocidos)
         self.show_module(self.stack.indexOf(self.convert_tab))
 
     def _a_persona(self, paths: list[str], media_ids: list | None = None):

@@ -65,7 +65,7 @@ _CONVERTIBLES = ("descriptivo",) + ESPECIALES
 _NOMBRE_TIPO = {LUGAR: "un lugar", EVENTO: "un evento", "persona": "una persona",
                 "ia-sugerido": "una etiqueta de la IA", "descriptivo": "una etiqueta común"}
 _CAMPO_TIPO = {LUGAR: "el campo Lugar", EVENTO: "el campo Eventos",
-               "descriptivo": "la barra de etiquetas"}
+               "descriptivo": "el campo Etiquetas"}
 
 
 class NombreEnUso(ValueError):
@@ -1133,12 +1133,18 @@ class Repo:
 
     def guardar_notas(self, media_id: int, notas: str, quien: str | None = None) -> None:
         """Las notas de un medio (foto o video). Se buscan como las etiquetas."""
+        self.guardar_notas_de([media_id], notas, quien)
+
+    def guardar_notas_de(self, media_ids: list[int], notas: str,
+                         quien: str | None = None) -> None:
+        """Las mismas notas en varios medios, todos o ninguno (una transacción)."""
         notas = notas.strip()
+        ids = list(media_ids)
         with self.conn.transaction():
             self._q("UPDATE media SET notas = %s, notas_en = now(), notas_por = %s "
-                    "WHERE id = %s AND notas IS DISTINCT FROM %s",
-                    (notas, quien, media_id, notas))
-            self._q(_SQL_BUSQUEDA, ([media_id],))
+                    "WHERE id = ANY(%s) AND notas IS DISTINCT FROM %s",
+                    (notas, quien, ids, notas))
+            self._q(_SQL_BUSQUEDA, (ids,))
 
     def notas_de(self, media_id: int) -> str:
         row = self._q("SELECT notas FROM media WHERE id = %s", (media_id,)).fetchone()

@@ -44,7 +44,7 @@ from ..widgets.media_grid import (
     STORYBOARD_ROLE, ReorderListWidget,
 )
 from ..widgets.vista_previa import VistaPrevia, icono_pantalla
-from .convert_workers import ConvertWorker, DownloadWorker, ThumbWorker, ToolsWorker
+from .convert_workers import ConvertWorker, DownloadWorker, FotoWorker, ThumbWorker, ToolsWorker
 
 MEDIA_FILTER = ("Fotos y videos (*.jpg *.jpeg *.png *.bmp *.webp *.mp4 *.mov *.m4v *.mkv *.webm *.avi)"
                 ";;Fotos (*.jpg *.jpeg *.png *.bmp *.webp)"
@@ -67,7 +67,8 @@ class ConvertTab(QWidget):
         # Opciones avanzadas: SOLO en memoria, vuelven a lo estándar al abrir la app.
         self._opts = SessionOptions()
         self._convert_worker: ConvertWorker | None = None
-        self._thumb_workers: list[ThumbWorker] = []
+        self._thumb_workers: list = []        # ThumbWorker (videos) y FotoWorker
+        self._leyendo: set[str] = set()       # fotos cuyo original se está leyendo aparte
         self._downloads: list[DownloadWorker] = []
         self._tools_worker = None
         self._reintentar: list[str] = []      # links que fallaron y se reintentan al actualizar
@@ -477,10 +478,14 @@ class ConvertTab(QWidget):
         return QIcon(px.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
                                Qt.TransformationMode.SmoothTransformation))
 
-    def recibir(self, paths: list[str]):
+    def recibir(self, paths: list[str], conocidos: dict | None = None):
         """Fotos y videos que llegan desde Buscar: se agregan a la grilla (los que
-        ya estaban no se repiten) y quedan elegidos, listos para convertir."""
-        nuevos = self._add_paths(paths)
+        ya estaban no se repiten) y quedan elegidos, listos para convertir.
+
+        `conocidos`: {ruta: (miniatura local, (ancho, alto))} de lo que Buscar ya
+        tiene. Con eso aparecen al instante, y el original (en el NAS, por la red)
+        se lee aparte para la miniatura nítida, sin trabar la aplicación."""
+        nuevos = self._add_paths(paths, conocidos=conocidos)
         if nuevos:
             self._save_list()
         quiero = set(paths)
@@ -502,7 +507,8 @@ class ConvertTab(QWidget):
         self._update_count()
         self._refresh_panel()
 
-    def _add_paths(self, paths: list[str], missing_ok: bool = False) -> int:
+    def _add_paths(self, paths: list[str], missing_ok: bool = False,
+                   conocidos: dict | None = None) -> int:
         """Agrega rutas a la grilla. Los videos piden su miniatura en segundo plano.
 
         `missing_ok`: los que no existen entran igual, marcados "No disponible"
@@ -510,7 +516,8 @@ class ConvertTab(QWidget):
         """
         existing = set(self._paths())
         size = self.thumb_slider.value()
-        videos, added = [], 0
+        conocidos = conocidos or {}
+        videos, fotos, added = [], [], 0
         for path in paths:
             if path in existing:
                 continue
@@ -520,7 +527,16 @@ class ConvertTab(QWidget):
             item = QListWidgetItem(os.path.basename(path))
             item.setData(PATH_ROLE, path)
             item.setData(KIND_ROLE, kind)
-            if not os.path.exists(path):
+            if path in conocidos and kind == "image":
+                # Desde Buscar: ya se sabe que está; la miniatura del catálogo ahora
+                # y el original después, en segundo plano
+                self._de_buscar(item, *conocidos[path], size)
+                fotos.append(path)
+            elif path in conocidos:
+                item.setToolTip(path)
+                item.setData(STATE_ROLE, "loading")
+                videos.append(path)
+            elif not os.path.exists(path):
                 if not missing_ok:
                     continue
                 item.setData(MTIME_ROLE, 0)
@@ -547,6 +563,8 @@ class ConvertTab(QWidget):
             added += 1
         if videos:
             self._load_video_thumbs(videos)
+        if fotos:
+            self._leer_fotos(fotos)
         self._apply_filter()
         self._update_count()
         return added
@@ -558,6 +576,52 @@ class ConvertTab(QWidget):
         w.finished.connect(self._worker_terminado)
         self._thumb_workers.append(w)
         w.start()
+
+    def _de_buscar(self, item, mini: str | None, tam, size: int):
+        """Una foto que llega de Buscar, con la miniatura y las medidas del catálogo."""
+        item.setData(MTIME_ROLE, 0)
+        item.setToolTip(item.data(PATH_ROLE))
+        px = QPixmap(mini) if mini else QPixmap()
+        if px.isNull() or not tam:
+            item.setData(STATE_ROLE, "loading")      # se puede usar cuando se lea
+            return
+        w, h = tam
+        if (px.width() > px.height()) != (w > h) and w != h:
+            w, h = h, w                 # la miniatura ya viene derecha (orientación)
+        item.setData(SIZE_ROLE, (w, h))
+        item.setIcon(QIcon(px.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation)))
+
+    def _leer_fotos(self, paths: list[str]):
+        self._leyendo.update(paths)
+        w = FotoWorker(paths, self)
+        w.ready.connect(self._foto_leida)
+        w.failed.connect(self._foto_fallo)
+        w.finished.connect(self._worker_terminado)
+        self._thumb_workers.append(w)
+        w.start()
+
+    def _foto_leida(self, path: str, img, tam, mtime: float):
+        self._leyendo.discard(path)
+        px = QPixmap.fromImage(img)
+        self._pixmap_cache[path] = px
+        it = self._item_for(path)
+        if it is None:
+            return
+        it.setIcon(self._make_icon(path, self.thumb_slider.value()))
+        it.setData(SIZE_ROLE, tam)
+        it.setData(MTIME_ROLE, mtime)
+        if it.data(STATE_ROLE) == "loading":
+            it.setData(STATE_ROLE, None)
+        self._refresh_panel()
+
+    def _foto_fallo(self, path: str, motivo: str):
+        self._leyendo.discard(path)
+        it = self._item_for(path)
+        if it is not None:
+            it.setData(STATE_ROLE, "error")
+            it.setToolTip(motivo)
+            self._refresh_panel()
 
     def _worker_terminado(self):
         # Método (no lambda): si la pestaña ya no existe, Qt corta la conexión
@@ -897,7 +961,8 @@ class ConvertTab(QWidget):
     def _on_thumb_resize(self, size: int):
         self.list_widget.set_thumb_size(size)
         for it in self._items():
-            if it.data(KIND_ROLE) == "image" and it.data(PATH_ROLE) and not it.data(STATE_ROLE):
+            if (it.data(KIND_ROLE) == "image" and it.data(PATH_ROLE) and not it.data(STATE_ROLE)
+                    and it.data(PATH_ROLE) not in self._leyendo):   # no leer el NAS acá
                 icon = self._make_icon(it.data(PATH_ROLE), size)
                 if icon:
                     it.setIcon(icon)

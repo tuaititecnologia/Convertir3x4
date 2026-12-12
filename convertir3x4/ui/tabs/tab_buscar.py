@@ -1,5 +1,6 @@
 """Pestaña 'Buscar': busca en el catálogo (palabras + fragmentos), muestra
-miniaturas, permite taggear por lote y arrastrar a ProPresenter (como enlace).
+miniaturas y permite arrastrarlas a ProPresenter (como enlace). Lo elegido se
+edita en el panel de detalles (ui/widgets/detalle_medio.py).
 
 Nunca toca la base desde el hilo de la interfaz: todo pasa por el servicio del
 catálogo (`ui/servicio_catalogo.py`). Las miniaturas salen de la caché local de
@@ -36,7 +37,6 @@ from ...catalog.consulta import analizar
 from ..widgets.busqueda_avanzada import FormularioBusqueda
 from ..widgets.detalle_medio import ANCHO as _ANCHO_DETALLES, PanelDetalles, estado_de_item
 from ..widgets.dialogos import confirmar
-from ..widgets.tag_bar import TagBar
 from ...utils import open_file
 from .. import icons
 from ..style import T
@@ -95,7 +95,7 @@ class SearchLineEdit(QLineEdit):
 
 class BuscarTab(QWidget):
     # Rutas elegidas en el catálogo para convertir (MainWindow las pasa a Convertir)
-    enviarAConvertir = pyqtSignal(list)
+    enviarAConvertir = pyqtSignal(list, dict)   # rutas, {ruta: (miniatura, (ancho, alto))}
     enviarAPersona = pyqtSignal(list, list)  # fotos de referencia (rutas, ids del catálogo)
     _raices_revisadas = pyqtSignal(dict)      # desde el hilo que pregunta por las raíces
 
@@ -106,7 +106,6 @@ class BuscarTab(QWidget):
         self._cache_tiras = CacheTiras(catalog_thumb_dir())
         self._tiras: dict[int, str | None] = {}     # id → tira local (None: no tiene)
         self._busqueda = 0          # solo se muestra la respuesta de la última búsqueda
-        self._seleccion = 0         # idem para los tags de la selección
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(200)
@@ -221,21 +220,19 @@ class BuscarTab(QWidget):
         self.chk_pending.toggled.connect(lambda _: self._do_search())
         row.addWidget(self.chk_pending)
 
-        self.btn_detalles = QPushButton("Detalles")
-        self.btn_detalles.setObjectName("toggle_panel")      # azul: el violeta es de la IA
+        # Solo el ícono (pedido del 25/11/2026): el nombre va en la ayuda y para
+        # el lector de pantalla
+        self.btn_detalles = QPushButton()
+        self.btn_detalles.setObjectName("toggle_panel_icono")  # azul: el violeta es de la IA
         self.btn_detalles.setCheckable(True)
         self.btn_detalles.setCursor(Qt.CursorShape.PointingHandCursor)
-        icons.set_icon(self.btn_detalles, "panel-right", 15, "text_2", active="text")
+        self.btn_detalles.setAccessibleName("Detalles")
+        icons.set_icon(self.btn_detalles, "panel-right", 16, "text_2", active="text")
         self.btn_detalles.setToolTip("Muestra u oculta, al costado, los detalles de lo "
                                      f"seleccionado ({_ATAJO_DETALLES})")
         self.btn_detalles.toggled.connect(self._ver_detalles)
         row.addWidget(self.btn_detalles)
 
-        self.lbl_count = QLabel("")
-        self.lbl_count.setObjectName("muted")
-        self.lbl_count.setMinimumWidth(96)
-        self.lbl_count.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(self.lbl_count)
         layout.addLayout(row)
 
         # Lo escrito que no se entiende (una fecha mal escrita…): se dice por qué
@@ -244,6 +241,18 @@ class BuscarTab(QWidget):
         self.lbl_aviso_busqueda.setWordWrap(True)
         self.lbl_aviso_busqueda.setVisible(False)
         layout.addWidget(self.lbl_aviso_busqueda)
+
+        # Lo que pasó con lo último que se hizo con lo elegido (no se pudo
+        # guardar, «ya es un lugar», «se agregó a 3 más»). Se ve con el panel de
+        # detalles cerrado también (Ctrl+Enter, el menú de la grilla).
+        self.lbl_aviso = QLabel("")
+        self.lbl_aviso.setObjectName("muted")
+        self.lbl_aviso.setWordWrap(True)
+        self.lbl_aviso.setVisible(False)
+        self._aviso_timer = QTimer(self)
+        self._aviso_timer.setSingleShot(True)
+        self._aviso_timer.timeout.connect(lambda: self.lbl_aviso.setVisible(False))
+        layout.addWidget(self.lbl_aviso)
 
         # Se está trayendo la búsqueda del NAS. Su lugar queda reservado aunque
         # no se vea, para que la grilla no salte cada vez que aparece.
@@ -281,6 +290,11 @@ class BuscarTab(QWidget):
         self.offline_box.setVisible(False)
         layout.addWidget(self.offline_box)
 
+        # Cuántos se muestran: en su propia línea, arriba de la grilla
+        self.lbl_count = QLabel("")
+        self.lbl_count.setObjectName("muted")
+        layout.addWidget(self.lbl_count)
+
         self.grid = DragOutListWidget(thumb=_GRID_THUMB, etiquetas=True)
         self.grid.pedir_tira = self._pedir_tira
         self.grid.setAccessibleName("Resultados")
@@ -301,6 +315,10 @@ class BuscarTab(QWidget):
         self.detalles.cerrar.connect(lambda: self.btn_detalles.setChecked(False))
         self.detalles.ir_a.connect(self._ir_a_elemento)
         self.detalles.guardar.connect(self._guardar_detalle)
+        self.detalles.editar.connect(self._editar)
+        self.detalles.convertir_tipo.connect(self._convertir_etiqueta)
+        self.detalles.enviar_a_convertir.connect(self._mandar_a_convertir)
+        self.detalles.agregar_persona.connect(self._mandar_a_persona)
         self.detalles.set_editable(self._srv.estado == "ok")
         self.division = QSplitter(Qt.Orientation.Horizontal)
         self.division.setChildrenCollapsible(False)
@@ -316,65 +334,9 @@ class BuscarTab(QWidget):
         self._detalles_timer.setInterval(40)
         self._detalles_timer.timeout.connect(self._actualizar_detalles)
         layout.addWidget(self.division, 1)
-        self.btn_detalles.setChecked(_ajuste("buscar/detalles", False) in (True, "true"))
+        # Abierto la primera vez: ahí se edita lo elegido
+        self.btn_detalles.setChecked(_ajuste("buscar/detalles", True) in (True, "true"))
 
-        # Tags de la selección, en un panel abajo
-        panel = QFrame()
-        panel.setObjectName("panel")
-        p_lay = QVBoxLayout(panel)
-        p_lay.setContentsMargins(14, 10, 14, 10)
-        # Lo elegido en el catálogo se manda a Convertir sin buscarlo de nuevo
-        acciones = QHBoxLayout()
-        acciones.setSpacing(10)
-        self.lbl_seleccion = QLabel("")
-        self.lbl_seleccion.setObjectName("muted")
-        acciones.addWidget(self.lbl_seleccion, 1)
-        self.btn_persona = QPushButton("Agregar persona…")
-        icons.set_icon(self.btn_persona, "user-plus", 15, "text_2")
-        self.btn_persona.setToolTip("Usa las fotos seleccionadas para que el NAS reconozca a "
-                                    "una persona (nueva o de la lista de Catalogar)")
-        self.btn_persona.clicked.connect(self._mandar_a_persona)
-        acciones.addWidget(self.btn_persona)
-        self.btn_convertir = QPushButton("Enviar a Convertir")
-        self.btn_convertir.setObjectName("btn_primary")
-        icons.set_icon(self.btn_convertir, "wand-sparkles", 15, "on_image")
-        self.btn_convertir.setToolTip("Agrega los elementos seleccionados a la grilla de Convertir (Ctrl+Enter)")
-        self.btn_convertir.clicked.connect(self._mandar_a_convertir)
-        acciones.addWidget(self.btn_convertir)
-        p_lay.addLayout(acciones)
-        self.tag_bar = TagBar(acciones_chip=[("Convertir en lugar", "lugar"),
-                                             ("Convertir en evento", "evento")])
-        self.tag_bar.tagApplied.connect(self._apply_tag_to_selection)
-        self.tag_bar.tagRemoved.connect(self._remove_tag_from_selection)
-        self.tag_bar.tagConfirmed.connect(self._confirm_tag_on_selection)
-        self.tag_bar.accionChip.connect(self._convertir_etiqueta)
-        p_lay.addWidget(self.tag_bar)
-        # Lugar (uno por elemento) y eventos (varios): etiquetas de tipo especial
-        especiales = QHBoxLayout()
-        especiales.setSpacing(24)
-        comun = [("Convertir en etiqueta común", "descriptivo")]
-        self.lugar_bar = TagBar(
-            titulo="Lugar", placeholder="Elegir el lugar…", vacio=None,
-            ayuda="Dónde se tomó. Cada elemento tiene un solo lugar: elegir otro "
-                  "reemplaza al anterior. Si el lugar no existe, se crea.",
-            accesible="Poner el lugar de la selección", ancho_campo=(170, 240),
-            acciones_chip=comun)
-        self.lugar_bar.tagApplied.connect(lambda n: self._cambiar_especial("poner_lugar", n))
-        self.lugar_bar.tagRemoved.connect(lambda n: self._cambiar_especial("quitar_de", n))
-        self.lugar_bar.accionChip.connect(self._convertir_etiqueta)
-        especiales.addWidget(self.lugar_bar, 1)
-        self.evento_bar = TagBar(
-            titulo="Eventos", placeholder="Agregar evento…", vacio=None,
-            ayuda="De qué evento es (campamento, bautismo…). Puede tener varios. Si el "
-                  "evento no existe, se crea.",
-            accesible="Agregar un evento a la selección", ancho_campo=(170, 240),
-            acciones_chip=comun)
-        self.evento_bar.tagApplied.connect(lambda n: self._cambiar_especial("poner_evento", n))
-        self.evento_bar.tagRemoved.connect(lambda n: self._cambiar_especial("quitar_de", n))
-        self.evento_bar.accionChip.connect(self._convertir_etiqueta)
-        especiales.addWidget(self.evento_bar, 1)
-        p_lay.addLayout(especiales)
-        layout.addWidget(panel)
 
     # ------------------------------------------------------------- datos
     def refresh(self):
@@ -392,8 +354,6 @@ class BuscarTab(QWidget):
             self.offline_box.setVisible(False)
             self.grid.set_empty_text("Mientras tanto, los archivos pueden abrirse desde la "
                                      "carpeta del NAS en el Explorador.")
-            for barra in (self.tag_bar, self.lugar_bar, self.evento_bar):
-                barra.set_enabled(False)
             self._actualizar_seleccion()
         self.detalles.set_editable(estado == "ok")
 
@@ -855,12 +815,25 @@ class BuscarTab(QWidget):
     def _mandar_a_convertir(self):
         paths, faltan = self._elegidos_disponibles()
         if faltan:
-            self.lbl_seleccion.setText(
+            self._avisar(
                 ("1 elemento no está disponible y no se envió" if faltan == 1 else
                  f"{faltan} elementos no están disponibles y no se enviaron")
                 + ". Verifique que el disco o el NAS estén conectados.")
         if paths:
-            self.enviarAConvertir.emit(paths)
+            self.enviarAConvertir.emit(paths, self._conocidos(paths))
+
+    def _conocidos(self, paths: list[str]) -> dict:
+        """Lo que Buscar ya tiene de esas rutas (miniatura en la PC y medidas):
+        Convertir las muestra al instante sin leer el original por la red."""
+        minis = getattr(self, "_minis", None) or {}
+        por_ruta = {m.path: m for m in getattr(self, "_results", [])}
+        out = {}
+        for p in paths:
+            m = por_ruta.get(p)
+            if m is not None:
+                tam = (m.width, m.height) if m.width and m.height else None
+                out[p] = (minis.get(m.id), tam)
+        return out
 
     def _fotos_elegidas(self) -> tuple[list[str], int, int]:
         """Fotos elegidas que se pueden leer, cuántos videos hay (no sirven como
@@ -890,7 +863,7 @@ class BuscarTab(QWidget):
                           f"{faltan} fotos no están disponibles")
         if avisos:
             texto = "; ".join(avisos)
-            self.lbl_seleccion.setText(texto[0].upper() + texto[1:] + " y no se enviaron.")
+            self._avisar(texto[0].upper() + texto[1:] + " y no se enviaron.")
         if fotos:
             self.enviarAPersona.emit(fotos, list(self._ids_elegidos))
 
@@ -900,9 +873,9 @@ class BuscarTab(QWidget):
             return
         menu = QMenu(self)
         accion = menu.addAction("Enviar a Convertir")
-        accion.setEnabled(self.btn_convertir.isEnabled())
+        accion.setEnabled(bool(self._elegidos_disponibles()[0]))
         persona = menu.addAction("Agregar persona…")
-        persona.setEnabled(self.btn_persona.isEnabled())
+        persona.setEnabled(bool(self._fotos_elegidas()[0]))
         elegida = menu.exec(self.grid.viewport().mapToGlobal(pos))
         if elegida is accion:
             self._mandar_a_convertir()
@@ -910,18 +883,20 @@ class BuscarTab(QWidget):
             self._mandar_a_persona()
 
     def _actualizar_seleccion(self):
-        paths, faltan = self._elegidos_disponibles()
-        n = len(self.grid.selectedItems())
-        self.btn_convertir.setEnabled(bool(paths))
-        self.btn_persona.setEnabled(bool(self._fotos_elegidas()[0]))
-        if not n:
-            self.lbl_seleccion.setText("Seleccione fotos o videos para enviarlos a Convertir, asignarles etiquetas "
-                                       "o usarlos para reconocer a una persona.")
-        else:
-            txt = "1 seleccionado" if n == 1 else f"{n} seleccionados"
-            if faltan:
-                txt += " · 1 no está disponible" if faltan == 1 else f" · {faltan} no están disponibles"
-            self.lbl_seleccion.setText(txt)
+        """Los botones del pie de los detalles, según lo elegido."""
+        self.detalles.set_acciones(bool(self._elegidos_disponibles()[0]),
+                                   bool(self._fotos_elegidas()[0]))
+
+    def _avisar(self, texto: str, error: bool = True):
+        """Un aviso arriba de la grilla. Los que no son un error se van solos."""
+        lbl = self.lbl_aviso
+        lbl.setObjectName("aviso_error" if error else "muted")
+        lbl.style().unpolish(lbl)
+        lbl.style().polish(lbl)
+        lbl.setText(texto)
+        lbl.setVisible(bool(texto))
+        if texto:
+            self._aviso_timer.start(15000 if error else 6000)
 
     def keyPressEvent(self, event):
         if (event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
@@ -980,33 +955,35 @@ class BuscarTab(QWidget):
                     estados[m.id] = st
         self.detalles.mostrar(medios, getattr(self, "_minis", None) or {}, estados)
 
-    def _guardar_detalle(self, mid: int, campo: str, valor: str):
-        """Texto de la foto o notas escritos en los detalles. Si no se puede
-        guardar (NAS caído), se avisa en el panel y lo escrito queda ahí."""
+    def _guardar_detalle(self, ids: list, campo: str, valor: str):
+        """Texto de la foto (de una) o notas (de una o de varias) escritos en los
+        detalles. Si no se puede guardar (NAS caído), se avisa en el panel y lo
+        escrito queda ahí."""
         quien = socket.gethostname()
+        ids = list(ids)
         if campo == "texto":
-            hacer = lambda repo: repo.corregir_texto(mid, valor, quien)   # noqa: E731
+            hacer = lambda repo: repo.corregir_texto(ids[0], valor, quien)   # noqa: E731
         else:
-            hacer = lambda repo: repo.guardar_notas(mid, valor, quien)    # noqa: E731
+            hacer = lambda repo: repo.guardar_notas_de(ids, valor, quien)    # noqa: E731
 
         def listo(_):
-            for m in self._por_id([mid]):
+            for m in self._por_id(ids):
                 if campo == "texto":
                     m.texto = valor.strip() or None
                 else:
                     m.notas = valor.strip()
-            self.detalles.guardado(mid, campo, None)
+            self.detalles.guardado(ids, campo, None)
 
         def fallo(e):
-            self.detalles.guardado(mid, campo, texto_para(e))
-            actual = self.detalles.media
-            if actual is None or actual.id != mid:
-                # Ya eligió otro: el aviso del panel no se vería y lo escrito se perdería
-                nombre = next((m.filename for m in self._por_id([mid])), "un elemento")
+            self.detalles.guardado(ids, campo, texto_para(e))
+            if tuple(sorted(ids)) != self.detalles.clave():
+                # Ya eligió otra cosa: el aviso del panel no se vería y lo escrito se perdería
+                medios = self._por_id(ids)
+                nombre = (medios[0].filename if len(medios) == 1 else
+                          f"{len(ids)} elementos" if len(ids) > 1 else "un elemento")
                 que = "el texto de la foto" if campo == "texto" else "las notas"
-                self.lbl_seleccion.setText(
-                    f"No se pudo guardar {que} de {nombre}. {texto_para(e)} "
-                    "Vuelva a elegirlo y escríbalo de nuevo.")
+                self._avisar(f"No se pudo guardar {que} de {nombre}. {texto_para(e)} "
+                             "Vuelva a elegirlo y escríbalo de nuevo.")
 
         self._srv.pedir(hacer, ok=listo, error=fallo)
 
@@ -1025,40 +1002,20 @@ class BuscarTab(QWidget):
             return                      # se está rearmando la grilla: se avisa al final
         self._seguir_detalle()
         self._actualizar_seleccion()
-        ids = self._selected_ids()
-        for barra in (self.tag_bar, self.lugar_bar, self.evento_bar):
-            barra.set_enabled(bool(ids) and self._srv.estado == "ok")
-        self._seleccion += 1
-        n = self._seleccion
-        if not ids:
-            for barra in (self.tag_bar, self.lugar_bar, self.evento_bar):
-                barra.set_chips([], 0)
-            return
-        # Buscar ya trajo las etiquetas de cada uno: se muestran al instante,
-        # sin esperar al NAS (la consulta hacía fila detrás de las miniaturas).
-        medios = self._por_id(ids)
-        locales = _etiquetas_de(medios) if len(medios) == len(ids) else None
-        if locales is not None:
-            self.tag_bar.set_chips(locales[0], len(ids), locales[1])
-            lugares, eventos = _especiales_de(medios)
-            self.lugar_bar.set_chips(lugares, len(ids))
-            self.evento_bar.set_chips(eventos, len(ids))
-            return
-        self._srv.pedir(lambda repo: (repo.tag_counts(ids), repo.pending_tag_counts(ids),
-                                      repo.especiales_de(ids)),
-                        ok=lambda r: self._mostrar_tags(n, len(ids), *r))
 
     def _por_id(self, ids: list[int]) -> list:
         """Los medios ya cargados en la grilla para estos ids (los que estén)."""
         cargados = {m.id: m for m in getattr(self, "_results", [])}
         return [cargados[i] for i in ids if i in cargados]
 
-    def _mostrar_tags(self, n, cuantos, counts, pendientes, especiales=None):
-        if n == self._seleccion:
-            self.tag_bar.set_chips(counts, cuantos, pendientes)
-            especiales = especiales or {}
-            self.lugar_bar.set_chips(especiales.get("lugar", []), cuantos)
-            self.evento_bar.set_chips(especiales.get("evento", []), cuantos)
+    def _editar(self, accion: str, name: str):
+        """Lo que se pidió en los detalles, para todo lo elegido."""
+        if accion == "apply_tag":
+            self._apply_tag_to_selection(name)
+        elif accion in ("remove_tag", "confirm_tag"):
+            self._cambiar_tags(accion, name)
+        else:
+            self._cambiar_especial(accion, name)
 
     def _cambiar_tags(self, accion, name: str):
         """Pone, saca o confirma un tag en toda la selección. Si no se puede
@@ -1079,7 +1036,7 @@ class BuscarTab(QWidget):
             self._do_search(conservar=True)     # que la grilla muestre la etiqueta ya
 
         def fallo(e):
-            self.lbl_seleccion.setText(_motivo(e, "No se pudo guardar la etiqueta. "))
+            self._avisar(_motivo(e, "No se pudo guardar la etiqueta. "))
 
         self._srv.pedir(hacer, ok=listo, error=fallo)
 
@@ -1111,7 +1068,7 @@ class BuscarTab(QWidget):
                 self._ofrecer_a_hermanas(ids, name, accion)
 
         self._srv.pedir(lambda repo: getattr(repo, accion)(ids, name), ok=listo,
-                        error=lambda e: self.lbl_seleccion.setText(
+                        error=lambda e: self._avisar(
                             _motivo(e, "No se pudo guardar. ")))
 
     def _convertir_etiqueta(self, kind: str, name: str):
@@ -1130,7 +1087,7 @@ class BuscarTab(QWidget):
             self._do_search(conservar=True)
 
         self._srv.pedir(lambda repo: repo.cambiar_tipo(name, kind), ok=listo,
-                        error=lambda e: self.lbl_seleccion.setText(
+                        error=lambda e: self._avisar(
                             _motivo(e, "No se pudo convertir. ")))
 
     def _apply_tag_to_selection(self, name: str):
@@ -1139,7 +1096,7 @@ class BuscarTab(QWidget):
                                   (self._eventos, "un evento", "el campo Eventos")):
             ya = _ya_existe(name, lista)
             if ya:
-                self.lbl_seleccion.setText(f"«{ya}» ya es {que}: póngalo desde {campo}.")
+                self._avisar(f"«{ya}» ya es {que}: póngalo desde {campo}.")
                 return
         name = _ya_existe(name, self._etiquetas_conocidas) or name   # con sus tildes
         self._cambiar_tags("apply_tag", name)
@@ -1174,11 +1131,11 @@ class BuscarTab(QWidget):
                     getattr(repo, accion)(hermanas, name)
 
             def listo(_):
-                self.lbl_seleccion.setText(f"Se agregó «{name}» a {n} más." if n > 1 else
-                                           f"Se agregó «{name}» a 1 más.")
+                self._avisar(f"Se agregó «{name}» a {n} más." if n > 1 else
+                             f"Se agregó «{name}» a 1 más.", error=False)
                 self._do_search(conservar=True)
 
-            self._srv.pedir(hacer, ok=listo, error=lambda e: self.lbl_seleccion.setText(
+            self._srv.pedir(hacer, ok=listo, error=lambda e: self._avisar(
                 _motivo(e, "No se pudo guardar. ")))
         sin_lugar = accion == "poner_lugar"
         self._srv.pedir(lambda repo: repo.hermanas(ids, name, sin_lugar), ok=ok)
@@ -1215,9 +1172,7 @@ class BuscarTab(QWidget):
     def _reload_known_tags(self):
         def ok(nombres):
             comunes = nombres["comunes"]
-            self.tag_bar.set_known_tags(comunes)
-            self.lugar_bar.set_known_tags(nombres["lugar"])
-            self.evento_bar.set_known_tags(nombres["evento"])
+            self.detalles.set_conocidos(comunes, nombres["lugar"], nombres["evento"])
             self.formulario.set_etiquetas(comunes, nombres["lugar"], nombres["evento"])
             self._etiquetas_conocidas = comunes
             self._lugares, self._eventos = nombres["lugar"], nombres["evento"]
@@ -1238,21 +1193,6 @@ def _miles(n: int) -> str:
     return f"{n:,}".replace(",", ".")
 
 
-def _etiquetas_de(medios: list):
-    """Los chips de la barra con las etiquetas que trajo Buscar: [(nombre, en
-    cuántos)] como `Repo.tag_counts` y {nombre: sin confirmar} como
-    `Repo.pending_tag_counts`. None si falta alguno (se le pregunta al NAS)."""
-    if not medios or any(m.etiquetas is None for m in medios):
-        return None
-    cuantos, pendientes = {}, {}
-    for m in medios:
-        for nombre, confirmada in m.etiquetas:
-            cuantos[nombre] = cuantos.get(nombre, 0) + 1
-            if not confirmada:
-                pendientes[nombre] = pendientes.get(nombre, 0) + 1
-    return sorted(cuantos.items(), key=lambda t: (-t[1], t[0])), pendientes
-
-
 def _ya_existe(nombre: str, conocidos: list[str]) -> str | None:
     """El nombre ya existente que es el mismo con o sin tildes y mayúsculas
     («predicacion» → «predicación»), o None."""
@@ -1267,18 +1207,6 @@ def _datos_de_ficha(item, m):
     item.setData(EVENTOS_ROLE, list(m.eventos or []))
     f = m.tomada
     item.setData(FECHA_ROLE, f"{(f.astimezone() if f.tzinfo else f):%d/%m/%Y}" if f else None)
-
-
-def _especiales_de(medios: list) -> tuple[list, list]:
-    """([(lugar, en cuántos)], [(evento, en cuántos)]) de lo que trajo Buscar."""
-    lugares, eventos = {}, {}
-    for m in medios:
-        if m.lugar:
-            lugares[m.lugar] = lugares.get(m.lugar, 0) + 1
-        for e in m.eventos or []:
-            eventos[e] = eventos.get(e, 0) + 1
-    orden = lambda d: sorted(d.items(), key=lambda t: (-t[1], t[0]))  # noqa: E731
-    return orden(lugares), orden(eventos)
 
 
 def _cambiar_especiales_locales(medios: list, accion: str, name: str):
